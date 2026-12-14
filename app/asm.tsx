@@ -1,4 +1,4 @@
-import { Link } from "expo-router";
+import { router } from "expo-router";
 import { useState } from "react";
 import { Linking, Pressable, ScrollView, StatusBar, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -18,7 +18,7 @@ const C = {
 
 export default function AsmScreen() {
   const [index, setIndex] = useState(0);
-  const lesson = ASM_LESSONS[index];
+  const lesson = ASM_LESSONS[index] ?? ASM_LESSONS[ASM_LESSONS.length - 1];
   const isLast = index === ASM_LESSONS.length - 1;
 
   return (
@@ -45,7 +45,9 @@ export default function AsmScreen() {
         <View style={styles.card}>
           <Text style={styles.number}>{lesson.number}</Text>
           <Text style={styles.lessonTitle}>{lesson.title}</Text>
-          <Text style={styles.body}>{lesson.body}</Text>
+          <Text style={styles.body}>
+            {lesson.body || "請依下方按鈕開啟 DHA／Deployed Medicine 官方教材。"}
+          </Text>
           {lesson.number === "02" && (
             <View style={styles.list}>
               {[
@@ -60,8 +62,16 @@ export default function AsmScreen() {
             </View>
           )}
           {lesson.link && (
-            <Pressable style={styles.linkButton} onPress={() => Linking.openURL(lesson.link!).catch(() => undefined)}>
-              <Text style={styles.linkText}>開啟 DHA／Deployed Medicine ASM 教材 ↗</Text>
+            <Pressable
+              style={styles.linkButton}
+              onPress={() => {
+                void Linking.openURL(lesson.link!).catch(() => undefined);
+              }}
+              accessibilityRole="link"
+            >
+              <Text style={styles.linkText}>
+                開啟 DHA／Deployed Medicine ASM 官方教材 ↗
+              </Text>
             </Pressable>
           )}
         </View>
@@ -83,11 +93,13 @@ export default function AsmScreen() {
               <Text style={styles.nextText}>下一頁 ›</Text>
             </Pressable>
           ) : (
-            <Link href="/beginner" asChild>
-              <Pressable style={[styles.controlButton, styles.nextButton]}>
-                <Text style={styles.nextText}>返回初學者專區</Text>
-              </Pressable>
-            </Link>
+            <Pressable
+              style={[styles.controlButton, styles.nextButton]}
+              onPress={() => router.push("/beginner")}
+              accessibilityRole="button"
+            >
+              <Text style={styles.nextText}>返回初學者專區</Text>
+            </Pressable>
           )}
         </View>
         <PageFooterNav />

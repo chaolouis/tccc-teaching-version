@@ -1,6 +1,6 @@
 import "@/global.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Stack } from "expo-router";
+import { Stack, usePathname } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -18,6 +18,7 @@ import type { EdgeInsets, Metrics, Rect } from "react-native-safe-area-context";
 
 import { trpc, createTRPCClient } from "@/lib/trpc";
 import { initManusRuntime, subscribeSafeAreaInsets } from "@/lib/_core/manus-runtime";
+import { recordHomeVisit } from "@/lib/visit-counter";
 
 const DEFAULT_WEB_INSETS: EdgeInsets = { top: 0, right: 0, bottom: 0, left: 0 };
 const DEFAULT_WEB_FRAME: Rect = { x: 0, y: 0, width: 0, height: 0 };
@@ -27,6 +28,7 @@ export const unstable_settings = {
 };
 
 export default function RootLayout() {
+  const initialPathname = usePathname();
   const initialInsets = initialWindowMetrics?.insets ?? DEFAULT_WEB_INSETS;
   const initialFrame = initialWindowMetrics?.frame ?? DEFAULT_WEB_FRAME;
 
@@ -36,6 +38,14 @@ export default function RootLayout() {
   // Initialize Manus runtime for cookie injection from parent container
   useEffect(() => {
     initManusRuntime();
+  }, []);
+
+  // Count one website entry for direct links, including LINE's in-app browser.
+  // The home screen owns its own focus counter so returning to home is counted too.
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const homePaths = new Set(["/", "/index", "/(tabs)"]);
+    if (!homePaths.has(initialPathname)) void recordHomeVisit();
   }, []);
 
   const handleSafeAreaUpdate = useCallback((metrics: Metrics) => {

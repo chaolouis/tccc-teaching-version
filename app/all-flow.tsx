@@ -31,7 +31,15 @@ export default function AllFlowScreen() {
           <QuickJump />
         </View>
         <Text style={styles.title}>結訓後複訓專區</Text>
-        <Text style={styles.intro}>選擇 CLS 或 CMC，檢視完整流程。</Text>
+        <Text style={styles.intro}>選擇 ASM、CLS 或 CMC，檢視對應複訓內容。</Text>
+        <TouchableOpacity
+          style={styles.card}
+          onPress={() => router.push("/asm" as never)}
+          accessibilityRole="button"
+        >
+          <Text style={styles.number}>03　ASM · 單兵戰傷救護</Text>
+          <Text style={styles.action}>複習 ASM 七頁與 MARCH 流程　→</Text>
+        </TouchableOpacity>
         {(["CLS", "CMC"] as const).map((role, i) => (
           <TouchableOpacity
             key={role}
@@ -45,7 +53,7 @@ export default function AllFlowScreen() {
             accessibilityRole="button"
           >
             <Text style={styles.number}>
-              0{i + 1}　{role} · {ROLE_NAMES[role]}
+              0{i + 4}　{role} · {ROLE_NAMES[role]}
             </Text>
             <Text style={styles.action}>查看完整流程　→</Text>
           </TouchableOpacity>

@@ -14,13 +14,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { QuickJump } from "@/components/quick-jump";
 import { PageFooterNav } from "@/components/page-footer-nav";
 import { TCCC_PHASES } from "@/data/flow";
-import {
-  getLoginActivity,
-  getUniqueVisitorCount,
-  recordHomeVisit,
-  recordAuthenticatedVisit,
-  type LoginActivityStats,
-} from "@/lib/visit-counter";
+import { recordHomeVisit } from "@/lib/visit-counter";
 
 const C = {
   paper: "#F1EBDD",
@@ -72,10 +66,6 @@ const LINKS = [
 ] as const;
 export default function HomeScreen() {
   const [homeVisitCount, setHomeVisitCount] = useState(0);
-  const [uniqueVisitorCount, setUniqueVisitorCount] = useState(0);
-  const [loginActivity, setLoginActivity] =
-    useState<LoginActivityStats | null>(null);
-  const [loginActivityLoaded, setLoginActivityLoaded] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -83,17 +73,6 @@ export default function HomeScreen() {
       let focused = true;
       void recordHomeVisit().then((count) => {
         if (focused && count !== null) setHomeVisitCount(count);
-      });
-      void recordAuthenticatedVisit().then(() => {
-        void getUniqueVisitorCount().then((count) => {
-          if (focused && count !== null) setUniqueVisitorCount(count);
-        });
-      });
-      setLoginActivityLoaded(false);
-      void getLoginActivity().then((activity) => {
-        if (!focused) return;
-        setLoginActivity(activity);
-        setLoginActivityLoaded(true);
       });
       return () => {
         focused = false;
@@ -198,29 +177,6 @@ export default function HomeScreen() {
           <Text style={styles.visitorNumber}>
             {homeVisitCount.toLocaleString("zh-TW")}
           </Text>
-          <View style={styles.activityDivider} />
-          <Text style={styles.activityTitle}>登入者去重人數</Text>
-          <Text style={styles.visitorNumber}>
-            {uniqueVisitorCount.toLocaleString("zh-TW")}
-          </Text>
-          <Text style={styles.activityNote}>
-            已登入且曾訪問本網站的不同人數；所有訪客看到相同統計
-          </Text>
-          <View style={styles.activityHeader}>
-            <Text style={styles.activityTitle}>登入活動</Text>
-            <Text style={styles.activityTime}>
-              {loginActivity
-                ? formatLoginTime(loginActivity.lastLoginAt)
-                : loginActivityLoaded
-                  ? "目前無法取得"
-                  : "讀取中…"}
-            </Text>
-          </View>
-          <View style={styles.activityStats}>
-            <ActivityStat label="今日" value={loginActivity?.today} />
-            <ActivityStat label="近 7 日" value={loginActivity?.last7Days} />
-            <ActivityStat label="近 30 日" value={loginActivity?.last30Days} />
-          </View>
         </View>
         <PageFooterNav showHome={false} />
       </ScrollView>
@@ -275,32 +231,8 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     marginTop: 7,
   },
-  activityHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "baseline",
-    flexWrap: "wrap",
-    gap: 6,
-  },
   activityTitle: { color: C.ink, fontSize: 12, lineHeight: 17, fontWeight: "800" },
   activityLabel: { color: C.muted, fontSize: 9, lineHeight: 14, marginTop: 3 },
-  activityTime: { color: C.olive, fontSize: 10, lineHeight: 15, fontWeight: "700" },
-  activityStats: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    gap: 8,
-    marginTop: 9,
-  },
-  activityStat: { flex: 1 },
-  activityStatLabel: { color: C.muted, fontSize: 9, fontWeight: "700" },
-  activityStatValue: {
-    color: C.olive,
-    fontSize: 12,
-    fontWeight: "900",
-    marginTop: 3,
-  },
-  activityNote: { color: C.muted, fontSize: 9, lineHeight: 14, marginTop: 7 },
-  activityDivider: { height: 1, backgroundColor: C.line, marginVertical: 10 },
   visitorNumber: { color: C.olive, fontSize: 28, lineHeight: 34, fontWeight: "900", marginTop: 5 },
   hero: { paddingTop: 22 },
   eyebrow: {
@@ -395,35 +327,3 @@ const styles = StyleSheet.create({
   safetyTitle: { color: C.ink, fontSize: 10, fontWeight: "900" },
   safetyText: { color: "#615D52", fontSize: 9, lineHeight: 15, marginTop: 4 },
 });
-
-function ActivityStat({
-  label,
-  value,
-}: {
-  label: string;
-  value: number | undefined;
-}) {
-  return (
-    <View style={styles.activityStat}>
-      <Text style={styles.activityStatLabel}>{label}</Text>
-      <Text style={styles.activityStatValue}>
-        {value === undefined ? "—" : value.toLocaleString("zh-TW")}
-      </Text>
-    </View>
-  );
-}
-
-function formatLoginTime(value: string | null): string {
-  if (!value) return "尚無登入紀錄";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
-  return new Intl.DateTimeFormat("zh-TW", {
-    timeZone: "Asia/Taipei",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).format(date);
-}

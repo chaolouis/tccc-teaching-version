@@ -61,16 +61,13 @@ export default function AsmScreen() {
               ))}
             </View>
           )}
-          {lesson.courseSummary && (
-            <View style={styles.courseCard}>
-              <Text style={styles.courseLabel}>授課簡報對應重點</Text>
-              <Text style={styles.courseSummary}>{lesson.courseSummary}</Text>
-              {lesson.courseBullets?.map((item) => (
-                <Text key={item} style={styles.courseBullet}>• {item}</Text>
-              ))}
-              <Text style={styles.courseSource}>內容已整理為網站教材摘要；原簡報中的人名、單位識別、版本編號與日期不納入本頁。</Text>
-            </View>
-          )}
+          <View style={styles.courseCard}>
+            <Text style={styles.courseLabel}>{lesson.extraTitle}</Text>
+            <Text style={styles.extraBody}>{lesson.extraBody}</Text>
+            {lesson.extraBullets.map((item) => (
+              <Text key={item} style={styles.extraBullet}>• {item}</Text>
+            ))}
+          </View>
           {lesson.link && (
             <Pressable
               style={styles.linkButton}
@@ -138,8 +135,8 @@ const styles = StyleSheet.create({
   listItem: { color: C.ink, fontSize: 16, lineHeight: 25, fontWeight: "700" },
   courseCard: { backgroundColor: "#E9E4D5", borderRadius: 6, padding: 13, marginTop: 20 },
   courseLabel: { color: C.olive, fontSize: 11, fontWeight: "900", letterSpacing: 0.4 },
-  courseSummary: { color: C.ink, fontSize: 13, lineHeight: 21, marginTop: 7 },
-  courseBullet: { color: C.ink, fontSize: 13, lineHeight: 20, marginTop: 5 },
+  extraBody: { color: C.ink, fontSize: 13, lineHeight: 21, marginTop: 7 },
+  extraBullet: { color: C.ink, fontSize: 13, lineHeight: 20, marginTop: 5 },
   courseSource: { color: C.muted, fontSize: 9, lineHeight: 15, marginTop: 9 },
   linkButton: { backgroundColor: C.olive, borderRadius: 6, padding: 13, marginTop: 22 },
   linkText: { color: C.paper, fontSize: 12, fontWeight: "900", textAlign: "center" },

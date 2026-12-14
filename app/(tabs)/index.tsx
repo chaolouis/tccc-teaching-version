@@ -17,6 +17,7 @@ import { TCCC_PHASES } from "@/data/flow";
 import {
   getLoginActivity,
   getUniqueVisitorCount,
+  recordHomeVisit,
   recordAuthenticatedVisit,
   type LoginActivityStats,
 } from "@/lib/visit-counter";
@@ -70,6 +71,7 @@ const LINKS = [
   },
 ] as const;
 export default function HomeScreen() {
+  const [homeVisitCount, setHomeVisitCount] = useState(0);
   const [uniqueVisitorCount, setUniqueVisitorCount] = useState(0);
   const [loginActivity, setLoginActivity] =
     useState<LoginActivityStats | null>(null);
@@ -79,6 +81,9 @@ export default function HomeScreen() {
     useCallback(() => {
       if (Platform.OS !== "web") return;
       let focused = true;
+      void recordHomeVisit().then((count) => {
+        if (focused && count !== null) setHomeVisitCount(count);
+      });
       void recordAuthenticatedVisit().then(() => {
         void getUniqueVisitorCount().then((count) => {
           if (focused && count !== null) setUniqueVisitorCount(count);
@@ -188,7 +193,13 @@ export default function HomeScreen() {
           </Text>
         </View>
         <View style={styles.activityCard} accessibilityRole="summary">
-          <Text style={styles.activityTitle}>登入訪問記錄（全站）</Text>
+          <Text style={styles.activityTitle}>網站使用人次（全站）</Text>
+          <Text style={styles.activityLabel}>每次開啟首頁都會累計，所有訪客看到相同數字</Text>
+          <Text style={styles.visitorNumber}>
+            {homeVisitCount.toLocaleString("zh-TW")}
+          </Text>
+          <View style={styles.activityDivider} />
+          <Text style={styles.activityTitle}>登入者去重人數</Text>
           <Text style={styles.visitorNumber}>
             {uniqueVisitorCount.toLocaleString("zh-TW")}
           </Text>
@@ -249,10 +260,11 @@ const styles = StyleSheet.create({
   },
   warningText: {
     color: "#FFFFFF",
-    fontSize: 21,
-    lineHeight: 30,
+    fontSize: 17,
+    lineHeight: 25,
     fontWeight: "900",
     textAlign: "center",
+    flexShrink: 1,
   },
   activityCard: {
     backgroundColor: C.card,
@@ -270,8 +282,9 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 6,
   },
-  activityTitle: { color: C.ink, fontSize: 9, fontWeight: "800" },
-  activityTime: { color: C.olive, fontSize: 9, fontWeight: "700" },
+  activityTitle: { color: C.ink, fontSize: 12, lineHeight: 17, fontWeight: "800" },
+  activityLabel: { color: C.muted, fontSize: 9, lineHeight: 14, marginTop: 3 },
+  activityTime: { color: C.olive, fontSize: 10, lineHeight: 15, fontWeight: "700" },
   activityStats: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -279,15 +292,16 @@ const styles = StyleSheet.create({
     marginTop: 9,
   },
   activityStat: { flex: 1 },
-  activityStatLabel: { color: C.muted, fontSize: 8, fontWeight: "700" },
+  activityStatLabel: { color: C.muted, fontSize: 9, fontWeight: "700" },
   activityStatValue: {
     color: C.olive,
     fontSize: 12,
     fontWeight: "900",
     marginTop: 3,
   },
-  activityNote: { color: C.muted, fontSize: 7, marginTop: 7 },
-  visitorNumber: { color: C.olive, fontSize: 30, fontWeight: "900", marginTop: 7 },
+  activityNote: { color: C.muted, fontSize: 9, lineHeight: 14, marginTop: 7 },
+  activityDivider: { height: 1, backgroundColor: C.line, marginVertical: 10 },
+  visitorNumber: { color: C.olive, fontSize: 28, lineHeight: 34, fontWeight: "900", marginTop: 5 },
   hero: { paddingTop: 22 },
   eyebrow: {
     color: C.olive,

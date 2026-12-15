@@ -30,7 +30,7 @@ const LINKS = [
   {
     no: "01",
     title: "初學者專區",
-    subtitle: "選擇 CLS 或 CMC 開始學習",
+    subtitle: "選擇 ASM，CLS，CMC",
     route: "/beginner",
   },
   {
@@ -173,7 +173,6 @@ export default function HomeScreen() {
         </View>
         <View style={styles.activityCard} accessibilityRole="summary">
           <Text style={styles.activityTitle}>網站使用人次（全站）</Text>
-          <Text style={styles.activityLabel}>每次開啟網站都會累計，不論 LINE 或其他瀏覽器，所有訪客看到相同數字</Text>
           <Text style={styles.visitorNumber}>
             {homeVisitCount.toLocaleString("zh-TW")}
           </Text>

@@ -34,7 +34,6 @@ export default function BeginnerScreen() {
           <Pressable style={s.card}>
             <Text style={s.number}>01　ASM</Text>
             <Text style={s.action}>單兵戰傷救護　→</Text>
-            <Text style={s.cardHint}>七頁入門重點：五大救命術與 MARCH 教材入口</Text>
           </Pressable>
         </Link>
         {(["CLS", "CMC"] as const).map((role, i) => (
@@ -99,5 +98,4 @@ const s = StyleSheet.create({
   },
   number: { color: C.olive, fontSize: 10, fontWeight: "900" },
   action: { color: C.ink, fontSize: 15, fontWeight: "900", marginTop: 12 },
-  cardHint: { color: C.muted, fontSize: 10, lineHeight: 16, marginTop: 7 },
 });

@@ -19,6 +19,7 @@ const C = {
 export default function AsmScreen() {
   const [index, setIndex] = useState(0);
   const lesson = ASM_LESSONS[index] ?? ASM_LESSONS[ASM_LESSONS.length - 1];
+  const totalLessons = ASM_LESSONS.length;
   const isLast = index === ASM_LESSONS.length - 1;
 
   return (
@@ -29,13 +30,13 @@ export default function AsmScreen() {
           <View>
             <Text style={styles.eyebrow}>BEGINNER PATH · ASM</Text>
             <Text style={styles.title}>01. ASM</Text>
-            <Text style={styles.subtitle}>單兵戰傷救護</Text>
+            <Text style={styles.subtitle}>單兵戰傷救護｜基礎＋詳細教材</Text>
           </View>
           <QuickJump />
         </View>
 
         <View style={styles.progressRow}>
-          <Text style={styles.progress}>第 {lesson.number} 頁／共 07 頁</Text>
+          <Text style={styles.progress}>第 {lesson.number} 頁／共 {String(totalLessons).padStart(2, "0")} 頁</Text>
           <Text style={styles.progressHint}>依序閱讀</Text>
         </View>
         <View style={styles.progressTrack}>
@@ -61,6 +62,32 @@ export default function AsmScreen() {
               ))}
             </View>
           )}
+          <View style={styles.courseCard}>
+            <Text style={styles.courseLabel}>{lesson.extraTitle}</Text>
+            <Text style={styles.extraBody}>{lesson.extraBody}</Text>
+            {lesson.extraBullets.map((item) => (
+              <Text key={item} style={styles.extraBullet}>• {item}</Text>
+            ))}
+            {lesson.operationSteps && (
+              <View style={styles.stepsBlock}>
+                <Text style={styles.stepsTitle}>操作步驟</Text>
+                {lesson.operationSteps.map((step, stepIndex) => (
+                  <View key={step} style={styles.stepRow}>
+                    <Text style={styles.stepNumber}>{stepIndex + 1}</Text>
+                    <Text style={styles.stepText}>{step}</Text>
+                  </View>
+                ))}
+              </View>
+            )}
+            {lesson.cautions && (
+              <View style={styles.cautionBlock}>
+                <Text style={styles.cautionTitle}>教官提醒</Text>
+                {lesson.cautions.map((item) => (
+                  <Text key={item} style={styles.cautionText}>• {item}</Text>
+                ))}
+              </View>
+            )}
+          </View>
           {lesson.link && (
             <Pressable
               style={styles.linkButton}
@@ -126,6 +153,19 @@ const styles = StyleSheet.create({
   body: { color: C.ink, fontSize: 17, lineHeight: 29, marginTop: 18 },
   list: { marginTop: 12, gap: 7 },
   listItem: { color: C.ink, fontSize: 16, lineHeight: 25, fontWeight: "700" },
+  courseCard: { backgroundColor: "#E9E4D5", borderRadius: 6, padding: 13, marginTop: 20 },
+  courseLabel: { color: C.olive, fontSize: 11, fontWeight: "900", letterSpacing: 0.4 },
+  extraBody: { color: C.ink, fontSize: 13, lineHeight: 21, marginTop: 7 },
+  extraBullet: { color: C.ink, fontSize: 13, lineHeight: 20, marginTop: 5 },
+  stepsBlock: { marginTop: 15, borderTopWidth: 1, borderTopColor: C.line, paddingTop: 11 },
+  stepsTitle: { color: C.olive, fontSize: 11, fontWeight: "900", marginBottom: 7 },
+  stepRow: { flexDirection: "row", alignItems: "flex-start", gap: 8, marginTop: 6 },
+  stepNumber: { color: C.paper, backgroundColor: C.olive, width: 20, height: 20, borderRadius: 10, textAlign: "center", lineHeight: 20, fontSize: 10, fontWeight: "900" },
+  stepText: { color: C.ink, flex: 1, fontSize: 13, lineHeight: 20 },
+  cautionBlock: { marginTop: 14, padding: 10, backgroundColor: "#F4E1D5", borderRadius: 5 },
+  cautionTitle: { color: "#8B3E2F", fontSize: 10, fontWeight: "900" },
+  cautionText: { color: "#6F4037", fontSize: 11, lineHeight: 17, marginTop: 4 },
+  courseSource: { color: C.muted, fontSize: 9, lineHeight: 15, marginTop: 9 },
   linkButton: { backgroundColor: C.olive, borderRadius: 6, padding: 13, marginTop: 22 },
   linkText: { color: C.paper, fontSize: 12, fontWeight: "900", textAlign: "center" },
   notice: { backgroundColor: "#E9E4D5", borderRadius: 6, padding: 13, marginTop: 13 },

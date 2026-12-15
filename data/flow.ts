@@ -59,9 +59,9 @@ export const FLOW_SECTIONS: FlowSection[] = [
     items: [
       "快速目視有無大出血；若為四肢大出血，依訓練於 1 分鐘內施用止血帶並確認控制、記錄時間；其餘處置於撤離後依流程進行。",
       "向隊長回報撤離需求；依命令轉移至安全點。",
-      "評估傷患意識，呼喚傷患並依訓練執行反應評估。",
-      "依任務 SOP 協調解除裝備、通訊器材及武器安全管理，交由指定人員處理。",
       "主手請副手準備擔架並填寫傷票卡。",
+      "同時評估傷患意識，呼喚傷患並依訓練執行反應評估。",
+      "依任務 SOP 協調解除裝備、通訊器材及武器安全管理，交由指定人員處理。",
       "檢查止血帶；若鬆脫或持續出血，先旋緊止血帶；若未控制，依訓練加上第二條止血帶。若未能在敵火下施作，則依訓練在傷口近心端約 5–8 公分處施作，避開關節並再次確認控制效果。",
       "向副手交接止血帶廠牌、使用時間等資訊並記錄於傷票卡。",
     ],
@@ -124,7 +124,8 @@ export const FLOW_SECTIONS: FlowSection[] = [
     title: "H · 頭部評估",
     subtitle: "Head Injury / Hypothermia",
     items: [
-      "檢查並記錄可見頭部傷口，包紮眼部傷口。",
+      "先覆蓋保暖毯，再剪除不必要之衣物。",
+      "檢查並記錄可見頭部傷口。",
       "再次檢查浣熊眼、耳漏、鼻漏及耳後瘀青。",
     ],
   },
@@ -133,9 +134,9 @@ export const FLOW_SECTIONS: FlowSection[] = [
     title: "H 後回報",
     subtitle: "LINE 3、4、5 + MIST",
     items: [
-      "LINE3（傷患危急程度及人數）",
-      "LINE4（所需特殊裝備）",
-      "LINE5（可否行走，躺在哪裡）",
+      "回報 LINE 3。",
+      "回報 LINE 4。",
+      "回報 LINE 5。",
       "回報 MIST：M（受傷機轉）。",
       "回報 MIST：I（傷勢）。",
       "回報 MIST：S（徵象／症狀）。",
@@ -217,7 +218,7 @@ export const NINE_LINE = [
   {
     number: 3,
     title: "Number of Patients by Precedence",
-    zh: "傷患危急程度及人數",
+    zh: "依優先級分類的傷患人數",
     example: "虛構示例：依優先級分類回報人數，優先級由醫療指揮確認。",
   },
   {
@@ -229,7 +230,7 @@ export const NINE_LINE = [
   {
     number: 5,
     title: "Number of Patients by Type",
-    zh: "可否行走，躺在哪裡",
+    zh: "依運送型態分類的人數",
     example: "虛構示例：L + 1（擔架）",
   },
   {

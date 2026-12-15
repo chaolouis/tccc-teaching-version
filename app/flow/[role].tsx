@@ -409,6 +409,7 @@ function FlowCard({
                 <Text style={styles.lineTitle}>
                   {line.number} · {line.zh}
                 </Text>
+                <Text style={styles.lineExample}>{line.example}</Text>
               </View>
             ))}
             <Text style={styles.mistTitle}>MIST 中文交接</Text>

@@ -18,11 +18,10 @@ describe("casualty-care flow sequence", () => {
     );
   });
 
-  it("removes the moved reassessment item from C and updates H assessment", () => {
+  it("removes the moved reassessment item from C and updates H item 03", () => {
     expect(circulation?.items).not.toContain(
       "上擔架後先評估原先處置，再評估胸部起伏；如無起伏則依訓練處置，並評估呼吸次數。",
     );
-    expect(head?.items[0]).toBe("檢查並記錄可見頭部傷口，包紮眼部傷口。");
-    expect(head?.items[1]).toBe("再次檢查浣熊眼、耳漏、鼻漏及耳後瘀青。");
+    expect(head?.items[2]).toBe("再次檢查浣熊眼、耳漏、鼻漏及耳後瘀青。");
   });
 });

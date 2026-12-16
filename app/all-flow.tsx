@@ -37,8 +37,8 @@ export default function AllFlowScreen() {
           onPress={() => router.push("/asm" as never)}
           accessibilityRole="button"
         >
-          <Text style={styles.number}>03　ASM · 單兵戰傷救護</Text>
-          <Text style={styles.action}>複習 ASM 七頁與 MARCH 流程　→</Text>
+          <Text style={styles.number}>01　ASM · 單兵戰傷救護</Text>
+          <Text style={styles.action}>查看完整流程　→</Text>
         </TouchableOpacity>
         {(["CLS", "CMC"] as const).map((role, i) => (
           <TouchableOpacity
@@ -53,7 +53,7 @@ export default function AllFlowScreen() {
             accessibilityRole="button"
           >
             <Text style={styles.number}>
-              0{i + 4}　{role} · {ROLE_NAMES[role]}
+              0{i + 2}　{role} · {ROLE_NAMES[role]}
             </Text>
             <Text style={styles.action}>查看完整流程　→</Text>
           </TouchableOpacity>

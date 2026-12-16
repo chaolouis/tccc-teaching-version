@@ -1,8 +1,6 @@
-import { Link, useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { Link } from "expo-router";
 import {
   Image,
-  Platform,
   Pressable,
   ScrollView,
   StatusBar,
@@ -14,7 +12,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { QuickJump } from "@/components/quick-jump";
 import { PageFooterNav } from "@/components/page-footer-nav";
 import { TCCC_PHASES } from "@/data/flow";
-import { recordHomeVisit } from "@/lib/visit-counter";
 
 const C = {
   paper: "#F1EBDD",
@@ -65,21 +62,6 @@ const LINKS = [
   },
 ] as const;
 export default function HomeScreen() {
-  const [homeVisitCount, setHomeVisitCount] = useState(0);
-
-  useFocusEffect(
-    useCallback(() => {
-      if (Platform.OS !== "web") return;
-      let focused = true;
-      void recordHomeVisit().then((count) => {
-        if (focused && count !== null) setHomeVisitCount(count);
-      });
-      return () => {
-        focused = false;
-      };
-    }, []),
-  );
-
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
       <StatusBar barStyle="dark-content" />
@@ -171,12 +153,6 @@ export default function HomeScreen() {
             本工具供教育參考，不取代正式課程或現場指揮。藥物與侵入性處置的決策及操作，須依正式訓練、個人資格與單位現行規範。
           </Text>
         </View>
-        <View style={styles.activityCard} accessibilityRole="summary">
-          <Text style={styles.activityTitle}>網站使用人次（全站）</Text>
-          <Text style={styles.visitorNumber}>
-            {homeVisitCount.toLocaleString("zh-TW")}
-          </Text>
-        </View>
         <PageFooterNav showHome={false} />
       </ScrollView>
     </SafeAreaView>
@@ -221,18 +197,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
     flexShrink: 1,
   },
-  activityCard: {
-    backgroundColor: C.card,
-    borderWidth: 1,
-    borderColor: C.line,
-    borderRadius: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 9,
-    marginTop: 7,
-  },
-  activityTitle: { color: C.ink, fontSize: 12, lineHeight: 17, fontWeight: "800" },
-  activityLabel: { color: C.muted, fontSize: 9, lineHeight: 14, marginTop: 3 },
-  visitorNumber: { color: C.olive, fontSize: 28, lineHeight: 34, fontWeight: "900", marginTop: 5 },
   hero: { paddingTop: 22 },
   eyebrow: {
     color: C.olive,

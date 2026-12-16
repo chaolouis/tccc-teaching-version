@@ -2,13 +2,34 @@ import { describe, expect, it } from "vitest";
 import { createQuizRound, QUIZ_QUESTIONS } from "../data/quiz";
 
 describe("practice question bank", () => {
-  it("contains 200 CLS questions and 200 CMC questions", () => {
+  it("contains 150 CLS questions and 150 CMC questions", () => {
     expect(
       QUIZ_QUESTIONS.filter((question) => question.role === "CLS"),
-    ).toHaveLength(200);
+    ).toHaveLength(150);
     expect(
       QUIZ_QUESTIONS.filter((question) => question.role === "CMC"),
-    ).toHaveLength(200);
+    ).toHaveLength(150);
+  });
+
+  it("includes exactly 30 major-hemorrhage timing questions", () => {
+    const timingQuestions = QUIZ_QUESTIONS.filter((question) =>
+      question.id.includes("major-bleeding-timing"),
+    );
+    expect(timingQuestions).toHaveLength(30);
+    expect(timingQuestions.filter((question) => question.role === "CLS")).toHaveLength(15);
+    expect(timingQuestions.filter((question) => question.role === "CMC")).toHaveLength(15);
+  });
+
+  it("includes the requested CMC snoring and low-oxygen CRIC scenario", () => {
+    expect(
+      QUIZ_QUESTIONS.some(
+        (question) =>
+          question.role === "CMC" &&
+          /鼾音.*無法排除/.test(question.prompt) &&
+          /血氧.*90/.test(question.prompt) &&
+          question.choices[question.answer].includes("環甲"),
+      ),
+    ).toBe(true);
   });
 
   it("draws no more than ten unique questions for one practice round", () => {

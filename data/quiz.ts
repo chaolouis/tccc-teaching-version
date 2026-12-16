@@ -2057,7 +2057,82 @@ for (const role of ["CLS", "CMC"] as const) {
   }
 }
 
-// Keep both role pools at 200 questions; practice rounds still draw at most 10.
+const MAJOR_HEMORRHAGE_TIMING_CONTEXTS = [
+  ["CLS", "01", "安全掩蔽處確認後，發現大腿鮮血持續湧出。何時應控制大出血？"],
+  ["CLS", "02", "敵火威脅暫未解除，但傷患四肢有危及生命的大出血。何時開始控制？"],
+  ["CLS", "03", "搬運前發現原止血處置再次滲血。控制大出血與搬運的先後順序為何？"],
+  ["CLS", "04", "傷患可以行走，但小腿大出血仍未受控。何時優先進行出血控制？"],
+  ["CLS", "05", "黑暗中看見衣物快速浸血，且現場已可安全接近。何時處理大出血？"],
+  ["CLS", "06", "止血敷料很快被鮮血浸透，隊伍準備撤離。撤離前何時重新控制出血？"],
+  ["CLS", "07", "傷患坐起後出血重新增加。此時應在何時停止其他非急迫事項並控制大出血？"],
+  ["CLS", "08", "檢查發現腋下附近有大量出血，沒有安全疑慮且可立即求援。何時啟動出血控制？"],
+  ["CLS", "09", "隊友要求先完成傷票卡，但傷患仍有明顯危及生命的大出血。何者應優先？"],
+  ["CLS", "10", "搬上擔架後發現大出血處置已移位。何時重新控制並確認效果？"],
+  ["CLS", "11", "傷患意識清楚並表示不痛，但可見大量出血。何時仍須進行控制？"],
+  ["CLS", "12", "大出血暫時被衣物遮住，重新暴露檢查後才發現。何時開始處理？"],
+  ["CLS", "13", "現場即將進入短暫安全區，傷患出血量正在增加。進入安全區後何時處理？"],
+  ["CLS", "14", "交接人員尚未到達，但危及生命的大出血已被發現。何時等待交接、何時先處理？"],
+  ["CLS", "15", "撤離途中發現大出血控制失效。何時回報並依訓練重新控制？"],
+  ["CMC", "01", "CMC 在安全掩蔽處發現傷患大腿大量出血，應如何判斷控制時機？"],
+  ["CMC", "02", "敵火威脅解除後，傷患仍有持續危及生命的大出血。何時立即啟動控制？"],
+  ["CMC", "03", "既有止血處置在搬運後失效，血液快速增加。重新控制應排在何時？"],
+  ["CMC", "04", "傷患看似穩定但出血量持續增加。何時不能再等待觀察而要控制大出血？"],
+  ["CMC", "05", "多名傷患同時需要照護，其中一名有可見致命性出血。如何判斷控制時機？"],
+  ["CMC", "06", "止血帶附近仍有活動性出血，團隊準備後送。後送前何時重新確認並控制？"],
+  ["CMC", "07", "交接資料尚未完成，但傷患出血再次增加。此時何者應優先？"],
+  ["CMC", "08", "傷患有腹股溝附近大量出血且已可安全接近。何時依訓練開始控制？"],
+  ["CMC", "09", "傷患血壓趨勢下降並有可見大量出血。何時將出血控制列為首要處置？"],
+  ["CMC", "10", "包紮後傷口外緣快速浸血，搬運尚未開始。何時重新評估並控制？"],
+  ["CMC", "11", "傷患因疼痛要求先給藥，但大出血尚未受控。何者應優先及何時處理？"],
+  ["CMC", "12", "傷患從地面移到擔架後出血增加。何時中止非急迫搬運並重新控制？"],
+  ["CMC", "13", "有限照明下發現衣物被大量鮮血浸透。何時完成暴露檢查並控制？"],
+  ["CMC", "14", "傷患仍能說話但有明顯大出血。何時不可因意識清楚而延後控制？"],
+  ["CMC", "15", "後送延遲期間既有出血處置失效。何時重新控制、回報並安排後續照護？"],
+] as const;
+
+const MAJOR_HEMORRHAGE_TIMING_QUESTIONS = MAJOR_HEMORRHAGE_TIMING_CONTEXTS.map(
+  ([role, number, prompt]) =>
+    item(
+      role,
+      `${role.toLowerCase()}-major-bleeding-timing-${number}`,
+      prompt,
+      [
+        "在威脅已受控或可安全接近時，立即依正式訓練控制大出血，確認效果並回報",
+        "先完成所有非急迫紀錄，之後再處理出血",
+        "因傷患仍能回答，等交接人員到達後再處理",
+        "只觀察出血量，不需重新評估或控制",
+      ],
+      0,
+      role === "CMC"
+        ? "危及生命的大出血應在威脅受控且可安全接近時立即依 CMC 正式訓練控制，確認效果、持續重新評估並回報。"
+        : "危及生命的大出血應在威脅受控且可安全接近時立即依 CLS 正式訓練控制，確認效果並回報；不可因交接或非急迫紀錄延後。",
+      "M",
+    ),
+);
+
+const CMC_AIRWAY_SPECIAL_QUESTIONS = [
+  item(
+    "CMC",
+    "cmc-snoring-low-spo2-cric",
+    "傷患鼾音經基本呼吸道處置仍無法排除，且血氧持續低於 90%。依本題設定的 CMC 訓練情境，下一步為何？",
+    [
+      "依正式訓練與教官授權，準備／執行環甲膜切開術（CRIC），並持續確認通氣與氧合",
+      "只記錄血氧數值，等待抵達後送點再處理",
+      "讓傷患平躺休息，不再重新評估呼吸道",
+      "自行給予未經核准的藥物，等鼾音自行消失",
+    ],
+    0,
+    "本題依指定訓練情境設定：鼾音無法排除且血氧低於 90% 時，須由受訓且獲授權人員依最新正式流程評估並執行 CRIC（環甲膜切開術），同時持續確認通氣與氧合；不可由未受訓者自行操作。",
+    "A-airway",
+  ),
+];
+
+ALL_QUIZ_QUESTIONS.push(
+  ...MAJOR_HEMORRHAGE_TIMING_QUESTIONS,
+  ...CMC_AIRWAY_SPECIAL_QUESTIONS,
+);
+
+// Keep both role pools at 150 questions; practice rounds still draw at most 10.
 // Scenario variants retain the tested decision point while changing the operational context.
 const SCENARIO_CONTEXTS = [
   "夜間後送途中，照明有限且隊伍正在轉移。",
@@ -2093,7 +2168,7 @@ const CMC_SCENARIO_CONTEXTS = [
   "團隊準備移交傷患，你需確認目前問題、處置時間、反應及尚待完成事項。",
   "一次狀況更新中，隊長要求分別說明已知事實、推測與尚未確認的資訊。",
 ];
-const QUIZ_COUNTS: Record<LearnerRole, number> = { CLS: 200, CMC: 200 };
+const QUIZ_COUNTS: Record<LearnerRole, number> = { CLS: 150, CMC: 150 };
 const COMPLETE_QUIZ_QUESTIONS: QuizQuestion[] = (
   ["CLS", "CMC"] as const
 ).flatMap((role) => {
@@ -2109,9 +2184,16 @@ const COMPLETE_QUIZ_QUESTIONS: QuizQuestion[] = (
           ? "P"
           : question.flowSection,
   }));
-  const needed = Math.max(0, QUIZ_COUNTS[role] - base.length);
+  const prioritizedBase = [
+    ...base.filter((question) => question.id.includes("major-bleeding-timing")),
+    ...base.filter((question) => !question.id.includes("major-bleeding-timing")),
+  ];
+  const variantSources = prioritizedBase.filter(
+    (question) => !question.id.includes("major-bleeding-timing"),
+  );
+  const needed = Math.max(0, QUIZ_COUNTS[role] - prioritizedBase.length);
   const variants = Array.from({ length: needed }, (_, index) => {
-    const source = base[index % base.length];
+    const source = variantSources[index % variantSources.length];
     const contexts = role === "CMC" ? CMC_SCENARIO_CONTEXTS : SCENARIO_CONTEXTS;
     const scene = contexts[index % contexts.length];
     return {
@@ -2120,7 +2202,7 @@ const COMPLETE_QUIZ_QUESTIONS: QuizQuestion[] = (
       prompt: `${scene} ${source.prompt}`,
     };
   });
-  return [...base, ...variants];
+  return [...prioritizedBase, ...variants].slice(0, QUIZ_COUNTS[role]);
 });
 
 export const QUIZ_QUESTIONS: QuizQuestion[] = COMPLETE_QUIZ_QUESTIONS;

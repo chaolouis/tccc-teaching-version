@@ -1,0 +1,2341 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>TCCC CLS 戰術救護模擬器</title>
+  <style>
+    :root {
+      --bg-0: #060b08;
+      --bg-1: #0d1611;
+      --bg-2: #142119;
+      --bg-3: #1b2c22;
+      --border: #283e31;
+      --text: #edf6ef;
+      --muted: #8ea796;
+      --green: #22c55e;
+      --green-soft: rgba(34, 197, 94, 0.16);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.16);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.18);
+      --sky: #38bdf8;
+      --sky-soft: rgba(56, 189, 248, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #030604;
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 448px;
+      height: 100dvh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-0);
+      border-left: 1px solid #16231b;
+      border-right: 1px solid #16231b;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Top HUD */
+    .hud {
+      background: var(--bg-1);
+      border-bottom: 1px solid var(--border);
+      padding: 5px 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex-shrink: 0;
+      z-index: 15;
+    }
+
+    .hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .hud-brand {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .role-tag {
+      font-size: 11px;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 7px;
+      background: var(--green-soft);
+      border: 1px solid rgba(34, 197, 94, 0.55);
+      color: #86efac;
+      white-space: nowrap;
+    }
+
+    .wave-tag {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 7px;
+      background: var(--sky-soft);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      color: #bae6fd;
+      white-space: nowrap;
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .stat-pill {
+      padding: 2px 6px;
+      border-radius: 7px;
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      color: #fde68a;
+    }
+
+    /* Vitals Grid */
+    .vitals {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .v-box {
+      background: #090f0c;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 2px;
+      text-align: center;
+      line-height: 1.12;
+    }
+
+    .v-box .lbl {
+      font-size: 8.5px;
+      color: var(--muted);
+      display: block;
+    }
+
+    .v-box .val {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .v-box.warn {
+      border-color: rgba(245, 158, 11, 0.75);
+      background: rgba(245, 158, 11, 0.12);
+    }
+    .v-box.warn .val { color: #fde68a; }
+
+    .v-box.crit {
+      border-color: rgba(239, 68, 68, 0.85);
+      background: rgba(239, 68, 68, 0.16);
+    }
+    .v-box.crit .val { color: #fca5a5; }
+
+    /* MARCH + PAWS Strip */
+    .phase-strip {
+      display: flex;
+      gap: 3px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 1px;
+    }
+    .phase-strip::-webkit-scrollbar { display: none; }
+
+    .p-chip {
+      flex: 1 0 auto;
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 2px 5px;
+      border-radius: 6px;
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      text-align: center;
+      white-space: nowrap;
+    }
+    .p-chip.active {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: #38bdf8;
+      color: #e0f2fe;
+    }
+    .p-chip.done {
+      background: rgba(34, 197, 94, 0.18);
+      border-color: #22c55e;
+      color: #86efac;
+    }
+
+    /* Action Row */
+    .hud-actions {
+      display: flex;
+      gap: 4px;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--bg-2);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 5px 7px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      transition: transform 0.08s ease, background 0.12s ease;
+      white-space: nowrap;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .btn-flex { flex: 1; min-width: 0; }
+
+    .btn-green {
+      background: linear-gradient(180deg, #1d7a42, #134f2b);
+      border-color: #22c55e;
+      color: #ffffff;
+    }
+    .btn-amber {
+      background: var(--amber-soft);
+      border-color: rgba(245, 158, 11, 0.6);
+      color: #fde68a;
+    }
+    .btn-sky {
+      background: var(--sky-soft);
+      border-color: rgba(56, 189, 248, 0.6);
+      color: #bae6fd;
+    }
+    .btn-red {
+      background: var(--red-soft);
+      border-color: rgba(239, 68, 68, 0.65);
+      color: #fecaca;
+    }
+
+    /* Main Views */
+    .view {
+      flex: 1;
+      min-height: 0;
+      display: none;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+    .view.active { display: flex; }
+
+    /* Battlefield Map View */
+    .map-stage {
+      flex: 1;
+      min-height: 0;
+      padding: 5px;
+      background: #080e0a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    #mapCanvas {
+      width: 100%;
+      height: 100%;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: #131f18;
+      display: block;
+    }
+
+    .map-badges {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .m-pill {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(7, 12, 9, 0.88);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .m-pill.red { color: #fca5a5; border-color: rgba(239, 68, 68, 0.7); }
+    .m-pill.yellow { color: #fde68a; border-color: rgba(245, 158, 11, 0.7); }
+    .m-pill.green { color: #86efac; border-color: rgba(34, 197, 94, 0.7); }
+
+    .map-dock {
+      flex-shrink: 0;
+      background: var(--bg-1);
+      border-top: 1px solid var(--border);
+      padding: 6px 8px 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 42px);
+      grid-template-rows: repeat(3, 34px);
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .dpad-key {
+      border-radius: 8px;
+      border: 1px solid #35503f;
+      background: var(--bg-3);
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: none;
+    }
+    .dpad-key:active, .dpad-key.on {
+      background: #2b4836;
+      border-color: #4ade80;
+    }
+
+    .map-ops {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .map-ops .btn {
+      padding: 7px 6px;
+      font-size: 11px;
+      border-radius: 8px;
+    }
+
+    /* Medical Care View */
+    .care-banner {
+      background: #0c140f;
+      border-bottom: 1px solid var(--border);
+      padding: 4px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 10.5px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .care-sub {
+      background: #09100c;
+      border-bottom: 1px solid var(--border);
+      padding: 3px 8px;
+      font-size: 10px;
+      color: #fde68a;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .body-stage {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 45%, #16241c 0%, #070c09 80%);
+      padding: 2px 4px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #bodySvg {
+      height: 100%;
+      width: auto;
+      max-width: 100%;
+      display: block;
+    }
+
+    .hotspot {
+      cursor: pointer;
+    }
+
+    .hs-circle {
+      fill: rgba(245, 158, 11, 0.22);
+      stroke: #f59e0b;
+      stroke-width: 2;
+      animation: hsPulse 1.45s infinite ease-in-out;
+    }
+    .hotspot.urgent .hs-circle {
+      fill: rgba(239, 68, 68, 0.28);
+      stroke: #ef4444;
+    }
+    .hotspot.done .hs-circle {
+      fill: rgba(34, 197, 94, 0.24);
+      stroke: #22c55e;
+      animation: none;
+    }
+
+    @keyframes hsPulse {
+      0%, 100% { r: 15; opacity: 0.92; }
+      50% { r: 19.5; opacity: 0.45; }
+    }
+
+    /* Inspection & Removal Controls */
+    .inspect-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 3px;
+      padding: 4px 6px;
+      background: #0d1510;
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .inspect-grid .btn {
+      font-size: 10px;
+      padding: 5px 2px;
+      border-radius: 7px;
+    }
+
+    .btn.ok-state {
+      border-color: #22c55e;
+      background: rgba(34, 197, 94, 0.18);
+      color: #86efac;
+    }
+
+    /* IFAK Gear Bar */
+    .ifak-rail {
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      padding: 5px 6px 7px;
+      background: var(--bg-1);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .gear-btn {
+      flex: 0 0 auto;
+      min-width: 66px;
+      padding: 5px 4px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-2);
+      color: var(--text);
+      font-size: 9.5px;
+      font-weight: 800;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      cursor: pointer;
+    }
+    .gear-btn .g-ico { font-size: 15px; line-height: 1; }
+    .gear-btn.active {
+      background: rgba(34, 197, 94, 0.22);
+      border-color: #4ade80;
+      color: #ffffff;
+      box-shadow: 0 0 0 1px rgba(74, 222, 128, 0.35);
+    }
+
+    /* Toast */
+    .toast {
+      position: absolute;
+      left: 50%;
+      top: 96px;
+      transform: translateX(-50%);
+      max-width: 92%;
+      background: rgba(11, 20, 15, 0.96);
+      border: 1px solid #4ade80;
+      color: #f0fdf4;
+      padding: 6px 11px;
+      border-radius: 10px;
+      font-size: 11.5px;
+      font-weight: 800;
+      text-align: center;
+      z-index: 45;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.16s ease;
+    }
+    .toast.show { opacity: 1; }
+    .toast.warn {
+      border-color: #ef4444;
+      color: #fee2e2;
+      background: rgba(35, 10, 10, 0.96);
+    }
+
+    /* Modals */
+    .modal-bg {
+      position: absolute;
+      inset: 0;
+      background: rgba(3, 7, 4, 0.85);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      z-index: 60;
+    }
+    .modal-bg.open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 392px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: var(--bg-1);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.75);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .modal-head h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 900;
+    }
+
+    .info-box {
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px;
+      font-size: 11.5px;
+      line-height: 1.58;
+      margin-bottom: 10px;
+    }
+
+    .aar-hero {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      background: #09100c;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 9px;
+      margin-bottom: 9px;
+    }
+
+    .grade-badge {
+      width: 50px;
+      height: 50px;
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      font-weight: 900;
+      background: rgba(34, 197, 94, 0.18);
+      border: 2px solid #22c55e;
+      color: #86efac;
+      flex-shrink: 0;
+    }
+    .grade-badge.f {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: #ef4444;
+      color: #fca5a5;
+    }
+
+    .phase-checks {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      margin-bottom: 9px;
+    }
+
+    .p-item {
+      background: #09100c;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 4px 6px;
+      font-size: 10.5px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+    }
+    .p-item.ok { border-color: #22c55e; color: #86efac; }
+
+    .log-list {
+      background: #080d0a;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px;
+      max-height: 128px;
+      overflow-y: auto;
+      font-size: 10.5px;
+      line-height: 1.5;
+      margin-bottom: 10px;
+    }
+    .l-ok { color: #86efac; }
+    .l-err { color: #fca5a5; }
+
+    .copy-box {
+      width: 100%;
+      background: #080d0a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 7px;
+      font-size: 11px;
+      margin: 6px 0 9px;
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="app">
+    <!-- Top Tactical HUD -->
+    <header class="hud">
+      <div class="hud-top">
+        <div class="hud-brand">
+          <span class="role-tag">CLS 戰術救護員</span>
+          <span id="waveBadge" class="wave-tag">波次 #1</span>
+        </div>
+        <div class="hud-stats">
+          <span id="evacStat" class="stat-pill">後送 0</span>
+          <span id="scoreStat" class="stat-pill">100分</span>
+          <span id="timeStat" class="stat-pill">00:00</span>
+        </div>
+      </div>
+
+      <!-- Dynamic Vital Signs -->
+      <div class="vitals">
+        <div id="vBoxHR" class="v-box"><span class="lbl">HR</span><span id="vHR" class="val">102</span></div>
+        <div id="vBoxBP" class="v-box"><span class="lbl">BP</span><span id="vBP" class="val">112/72</span></div>
+        <div id="vBoxRR" class="v-box"><span class="lbl">RR</span><span id="vRR" class="val">20</span></div>
+        <div id="vBoxSpO2" class="v-box"><span class="lbl">SpO2</span><span id="vSpO2" class="val">96%</span></div>
+        <div id="vBoxBlood" class="v-box"><span class="lbl">血量</span><span id="vBlood" class="val">100%</span></div>
+        <div id="vBoxTemp" class="v-box"><span class="lbl">體溫</span><span id="vTemp" class="val">36.8°</span></div>
+        <div id="vBoxAVPU" class="v-box"><span class="lbl">意識</span><span id="vAVPU" class="val">V</span></div>
+      </div>
+
+      <!-- MARCH + PAWS Phase Tracker -->
+      <div id="phaseStrip" class="phase-strip"></div>
+
+      <!-- Primary Mode & Utility Actions -->
+      <div class="hud-actions">
+        <button id="btnViewSwitch" class="btn btn-green btn-flex" type="button">切換救護視角</button>
+        <button id="btnShareInfo" class="btn btn-sky" type="button">分享 / 規則</button>
+        <button id="btnRestartAll" class="btn" type="button">重開</button>
+      </div>
+    </header>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <!-- Battlefield Map View -->
+    <section id="mapView" class="view active">
+      <div class="map-stage">
+        <canvas id="mapCanvas" width="400" height="350"></canvas>
+        <div class="map-badges">
+          <span id="mapZoneBadge" class="m-pill red">傷患：紅區 CUF 敵火區</span>
+          <span id="mapCarryBadge" class="m-pill">未拖曳</span>
+        </div>
+      </div>
+
+      <div class="map-dock">
+        <div class="dpad" aria-label="方向鍵">
+          <div></div>
+          <button class="dpad-key" data-dir="up" type="button" aria-label="向上">↑</button>
+          <div></div>
+          <button class="dpad-key" data-dir="left" type="button" aria-label="向左">←</button>
+          <button class="dpad-key" data-dir="down" type="button" aria-label="向下">↓</button>
+          <button class="dpad-key" data-dir="right" type="button" aria-label="向右">→</button>
+        </div>
+
+        <div class="map-ops">
+          <button id="btnDragCasualty" class="btn btn-amber" type="button">拖曳傷患</button>
+          <button id="btnToCare" class="btn btn-green" type="button">進入救護視角</button>
+          <button id="btnRecheckTourniquet" class="btn btn-amber" style="display:none;" type="button">檢查止血帶</button>
+          <button id="btnExtractCasualty" class="btn btn-sky" type="button">H 撤離點後送</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Medical Care View -->
+    <section id="careView" class="view">
+      <div class="care-banner">
+        <span id="careSituation">情境：檢查中</span>
+        <span id="careSelectedTool" style="color:#86efac;">器材：CAT止血帶</span>
+      </div>
+      <div class="care-sub">
+        <span id="careChestRiseText">呼吸起伏：尚未評估</span>
+        <span id="careExposeText">衣物：完整</span>
+      </div>
+
+      <div class="body-stage">
+        <svg id="bodySvg" viewBox="0 0 260 385" xmlns="http://www.w3.org/2000/svg" aria-label="傷患人體圖">
+          <defs>
+            <linearGradient id="skinTone" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#e3bfa0" />
+              <stop offset="100%" stop-color="#cfa37d" />
+            </linearGradient>
+            <linearGradient id="camoTone" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#425b47" />
+              <stop offset="100%" stop-color="#2b3d2f" />
+            </linearGradient>
+          </defs>
+
+          <text id="svgSideLabel" x="130" y="16" text-anchor="middle" fill="#9fb6a6" font-size="11" font-weight="800">正面視角（仰臥）</text>
+
+          <!-- Bare Body Layer -->
+          <g id="svgBareBody">
+            <ellipse cx="130" cy="56" rx="21" ry="25" fill="url(#skinTone)" stroke="#7c5c42" stroke-width="2" />
+            <text id="svgFace" x="130" y="64" text-anchor="middle" fill="#6d4e36" font-size="10" font-weight="700">• •</text>
+            <rect x="120" y="79" width="20" height="13" rx="4" fill="#c7a180" />
+            <!-- Chest/Abdomen -->
+            <rect x="93" y="91" width="74" height="106" rx="16" fill="url(#skinTone)" stroke="#896649" stroke-width="1.8" />
+            <!-- Arms -->
+            <rect x="53" y="97" width="33" height="94" rx="13" fill="url(#skinTone)" stroke="#896649" stroke-width="1.8" />
+            <rect x="174" y="97" width="33" height="94" rx="13" fill="url(#skinTone)" stroke="#896649" stroke-width="1.8" />
+            <!-- Pelvis -->
+            <rect x="95" y="191" width="70" height="32" rx="9" fill="url(#skinTone)" stroke="#896649" stroke-width="1.8" />
+            <!-- Legs -->
+            <rect x="97" y="218" width="29" height="122" rx="11" fill="url(#skinTone)" stroke="#896649" stroke-width="1.8" />
+            <rect x="134" y="218" width="29" height="122" rx="11" fill="url(#skinTone)" stroke="#896649" stroke-width="1.8" />
+            <!-- Boots -->
+            <rect x="95" y="334" width="33" height="20" rx="6" fill="#29221c" stroke="#5b4a3b" stroke-width="1.5" />
+            <rect x="132" y="334" width="33" height="20" rx="6" fill="#29221c" stroke="#5b4a3b" stroke-width="1.5" />
+          </g>
+
+          <!-- Discovered Wounds Layer (Shown after clothing/gear inspection) -->
+          <g id="svgDiscoveredWounds" style="display:none;">
+            <circle id="wBleedSpot" cx="149" cy="252" r="9" fill="#ef4444" style="display:none;" />
+            <circle id="wChestSpot" cx="144" cy="126" r="7" fill="#dc2626" style="display:none;" />
+            <circle id="wBackSpot" cx="144" cy="134" r="8" fill="#b91c1c" style="display:none;" />
+            <circle id="wArmSpot" cx="69" cy="146" r="7" fill="#991b1b" style="display:none;" />
+          </g>
+
+          <!-- Pants Layer (Removed separately via "脫褲子") -->
+          <g id="svgPants">
+            <rect x="94" y="191" width="72" height="34" rx="9" fill="url(#camoTone)" stroke="#6c8b74" stroke-width="1.8" />
+            <rect x="96" y="220" width="31" height="116" rx="11" fill="url(#camoTone)" stroke="#6c8b74" stroke-width="1.8" />
+            <rect x="133" y="220" width="31" height="116" rx="11" fill="url(#camoTone)" stroke="#6c8b74" stroke-width="1.8" />
+            <text x="130" y="285" text-anchor="middle" fill="#c7d9cc" font-size="10.5" font-weight="800">作戰褲</text>
+          </g>
+
+          <!-- Top Shirt Layer (Removed separately via "脫上衣") -->
+          <g id="svgTop">
+            <rect x="91" y="91" width="78" height="108" rx="16" fill="url(#camoTone)" stroke="#6c8b74" stroke-width="1.8" />
+            <rect x="51" y="97" width="35" height="94" rx="13" fill="url(#camoTone)" stroke="#6c8b74" stroke-width="1.8" />
+            <rect x="174" y="97" width="35" height="94" rx="13" fill="url(#camoTone)" stroke="#6c8b74" stroke-width="1.8" />
+            <text x="130" y="176" text-anchor="middle" fill="#c7d9cc" font-size="10.5" font-weight="800">作戰上衣</text>
+          </g>
+
+          <!-- Tactical Gear Layer (Helmet + Carrier; Helmet can also be removed in Phase A) -->
+          <g id="svgGear">
+            <g id="svgHelmet">
+              <path d="M107 52 C109 25, 151 25, 153 52 L148 56 C137 49, 123 49, 112 56 Z" fill="#324335" stroke="#78927b" stroke-width="2" />
+            </g>
+            <g id="svgVest">
+              <rect x="98" y="98" width="64" height="76" rx="9" fill="#465849" stroke="#90aa94" stroke-width="1.8" />
+              <text x="130" y="132" text-anchor="middle" fill="#fde68a" font-size="10.5" font-weight="800">戰術背心</text>
+            </g>
+          </g>
+
+          <!-- Applied Treatments Visuals -->
+          <rect id="visTq" x="133" y="238" width="33" height="11" rx="3" fill="#111827" stroke="#f59e0b" stroke-width="2" style="display:none;pointer-events:none;" />
+          <rect id="visGauze" x="134" y="210" width="22" height="18" rx="4" fill="#f8fafc" stroke="#22c55e" stroke-width="2" style="display:none;pointer-events:none;" />
+          <rect id="visNpa" x="125" y="64" width="10" height="7" rx="2" fill="#38bdf8" style="display:none;pointer-events:none;" />
+          <rect id="visChestSeal" x="133" y="115" width="22" height="22" rx="4" fill="rgba(56,189,248,0.35)" stroke="#38bdf8" stroke-width="2" style="display:none;pointer-events:none;" />
+          <rect id="visNdc" x="140" y="122" width="8" height="8" rx="4" fill="#facc15" stroke="#111827" stroke-width="1.5" style="display:none;pointer-events:none;" />
+          <rect id="visSplint" x="51" y="124" width="37" height="62" rx="7" fill="rgba(56,189,248,0.28)" stroke="#38bdf8" stroke-width="2" style="display:none;pointer-events:none;" />
+          <path id="visBlanket" d="M84 108 L176 108 L182 315 L78 315 Z" fill="rgba(245,158,11,0.34)" stroke="#fbbf24" stroke-width="2" stroke-dasharray="5 4" style="display:none;pointer-events:none;" />
+
+          <!-- Interactive Hotspots -->
+          <g id="hsHead" class="hotspot" data-zone="head">
+            <circle class="hs-circle" cx="130" cy="60" r="15" />
+            <text x="130" y="64" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="800">NPA</text>
+          </g>
+
+          <g id="hsChest" class="hotspot" data-zone="chest">
+            <circle class="hs-circle" cx="144" cy="126" r="15" />
+            <text x="144" y="130" text-anchor="middle" fill="#fff" font-size="8.5" font-weight="800">胸/NDC</text>
+          </g>
+
+          <g id="hsBack" class="hotspot" data-zone="back" style="display:none;">
+            <circle class="hs-circle" cx="144" cy="134" r="15" />
+            <text x="144" y="138" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="800">背傷</text>
+          </g>
+
+          <g id="hsTorso" class="hotspot" data-zone="torso">
+            <circle class="hs-circle" cx="114" cy="166" r="15" />
+            <text x="114" y="170" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="800">軀幹</text>
+          </g>
+
+          <g id="hsArm" class="hotspot" data-zone="arm">
+            <circle class="hs-circle" cx="69" cy="146" r="15" />
+            <text x="69" y="150" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="800">右臂</text>
+          </g>
+
+          <g id="hsBleed" class="hotspot urgent" data-zone="bleed">
+            <circle id="hsBleedCircle" class="hs-circle" cx="149" cy="252" r="16" />
+            <text id="hsBleedText" x="149" y="256" text-anchor="middle" fill="#fff" font-size="9" font-weight="800">出血</text>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Gear/Clothing Removal & Clinical Assessments -->
+      <div class="inspect-grid">
+        <button id="actGear" class="btn btn-amber" type="button">卸除裝備</button>
+        <button id="actTop" class="btn btn-amber" type="button">脫上衣</button>
+        <button id="actPants" class="btn btn-amber" type="button">脫褲子</button>
+        <button id="actDisarm" class="btn" type="button">卸除武器</button>
+
+        <button id="actConscious" class="btn" type="button">評估意識</button>
+        <button id="actHelmet" class="btn" type="button">脫除鋼盔</button>
+        <button id="actAirway" class="btn" type="button">暢通呼吸道</button>
+        <button id="actContra" class="btn" type="button">查禁忌症</button>
+
+        <button id="actFlip" class="btn btn-sky" type="button">翻身看背</button>
+        <button id="actChestRise" class="btn btn-sky" type="button">評估呼吸起伏</button>
+        <button id="actPulse" class="btn" type="button">循環脈搏</button>
+        <button id="actBlanket" class="btn" type="button">覆蓋保溫</button>
+      </div>
+
+      <!-- IFAK Equipment Rail -->
+      <div id="ifakRail" class="ifak-rail" role="toolbar" aria-label="IFAK 急救器材"></div>
+    </section>
+
+    <!-- Wave Situation Briefing Modal -->
+    <div id="briefModal" class="modal-bg open">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2 id="briefTitle">傷患通報</h2>
+          <span id="briefWaveTag" class="wave-tag">波次 #1</span>
+        </div>
+        <div id="briefBody" class="info-box"></div>
+        <button id="btnStartWave" class="btn btn-green" style="width:100%;padding:10px;font-size:13px;" type="button">開始處置</button>
+      </div>
+    </div>
+
+    <!-- Windlass Rotation Modal -->
+    <div id="windlassModal" class="modal-bg">
+      <div class="modal-card" style="text-align:center;">
+        <div class="modal-head" style="justify-content:center;">
+          <h2>CAT 止血帶絞棒</h2>
+        </div>
+        <p id="windlassCounter" style="font-size:15px;font-weight:900;color:#fde68a;margin:6px 0 12px;">絞棒旋轉 (0/3)</p>
+        <button id="btnWindlassTurn" class="btn btn-green" style="width:100%;padding:12px;font-size:15px;" type="button">旋轉一圈</button>
+      </div>
+    </div>
+
+    <!-- AAR Evaluation Modal -->
+    <div id="aarModal" class="modal-bg">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2 id="aarHeading">AAR 考核成績</h2>
+          <span id="aarStatusTag" style="font-size:11.5px;font-weight:800;color:#86efac;">已後送</span>
+        </div>
+        <div class="aar-hero">
+          <div id="aarGrade" class="grade-badge">S</div>
+          <div style="font-size:11.5px;line-height:1.55;">
+            <div>本波得分：<strong id="aarWaveScore">100</strong> / 100</div>
+            <div>累計後送：<strong id="aarEvacCount">0</strong> 人｜總分：<strong id="aarTotalScore">0</strong></div>
+            <div>耗時：<strong id="aarElapsed">00:00</strong>｜剩餘血量：<strong id="aarBloodPct">100%</strong></div>
+          </div>
+        </div>
+        <div style="font-size:11px;font-weight:800;margin-bottom:4px;">MARCH + PAWS 階段完成度</div>
+        <div id="aarPhases" class="phase-checks"></div>
+        <div style="font-size:11px;font-weight:800;margin-bottom:4px;">失誤與處置紀錄</div>
+        <div id="aarLogs" class="log-list"></div>
+        <div style="display:flex;gap:6px;">
+          <button id="btnAarCopy" class="btn btn-sky btn-flex" type="button">複製戰績</button>
+          <button id="btnAarNext" class="btn btn-green btn-flex" type="button">下一位傷患 →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Share & Rules Modal -->
+    <div id="shareModal" class="modal-bg">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2>分享戰績與 CLS 規則</h2>
+          <button id="btnCloseShare" class="btn" style="padding:4px 8px;" type="button">關閉</button>
+        </div>
+        <div class="info-box">
+          <div>• <strong>紅區 CUF 敵火下</strong>：肢體大出血可直接使用 CAT 止血帶，不要求先脫除衣物；須依正式課程打高、打緊、絞緊並持續觀察，其餘處置需拖至掩蔽物後。</div>
+          <div>• <strong>未知傷情與分段脫衣</strong>：需先卸除裝備，再分別「脫上衣」「脫褲子」才會發現傷口；同時脫光且未蓋保溫毯會加速失溫。</div>
+          <div>• <strong>A 階段與呼吸起伏</strong>：A 須「脫除鋼盔→暢通呼吸道→查禁忌症→NPA」；R 須「翻身看背→評估呼吸起伏」後方可執行 NDC（含延遲性張力性氣胸）。</div>
+          <div>• <strong>交界處與撤離點</strong>：交界處出血需用「止血紗布」填塞；拖曳至右側綠色 <strong>H 撤離點</strong> 後，須檢查搬運造成的止血帶鬆脫，再完成後送。</div>
+        </div>
+        <input id="shareTextInput" class="copy-box" type="text" readonly />
+        <div style="display:flex;gap:6px;">
+          <button id="btnCopyInvite" class="btn btn-green btn-flex" type="button">複製戰績邀請</button>
+          <button id="btnCopyHref" class="btn btn-amber btn-flex" type="button">複製目前網址</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // IFAK Equipment Definitions (MARCH + PAWS)
+      const GEAR_LIST = [
+        { id: "tq", name: "CAT止血帶", ico: "🪢" },
+        { id: "gauze", name: "止血紗布", ico: "🩹" },
+        { id: "npa", name: "鼻咽NPA", ico: "💨" },
+        { id: "seal", name: "胸封貼片", ico: "🛡️" },
+        { id: "ndc", name: "針刺NDC", ico: "💉" },
+        { id: "fluid", name: "輸液/止血", ico: "🩸" },
+        { id: "blanket", name: "保溫毯", ico: "🧣" },
+        { id: "pain", name: "止痛藥P", ico: "💊" },
+        { id: "abx", name: "抗生素A", ico: "🧪" },
+        { id: "wound", name: "傷口敷料W", ico: "🧻" },
+        { id: "splint", name: "夾板S", ico: "🦴" }
+      ];
+
+      // Scenario Profiles (Mechanism only shown initially; exact wounds revealed by inspection)
+      const SCENARIOS = [
+        {
+          id: "ied_leg",
+          situation: "遭遇 IED 爆震倒地",
+          briefText: "通報：前方人員「遭遇 IED 爆震倒地」，目前傷情尚未確認。請先靠近傷患，紅區僅可用 CAT 止血帶；移至掩蔽物後卸除裝備與衣物檢查傷口，並完成完整 MARCH + PAWS 後送至右側 H 撤離點。",
+          bleedKind: "limb", // limb | groin | axilla
+          bleedX: 149,
+          bleedY: 252,
+          bleedRate: 23,
+          initialTension: false,
+          delayedTension: true,
+          delayedTensionAt: 18,
+          initSpO2: 96,
+          initHR: 104,
+          initAVPU: "V"
+        },
+        {
+          id: "ambush_groin",
+          situation: "遭敵火伏擊倒地",
+          briefText: "通報：班內人員「遭敵火伏擊倒地」，詳細傷情待檢查。請注意紅區僅允許 CAT 止血帶；若發現交界處大出血，須於掩蔽物/撤離點改用「止血紗布」填塞，完成 MARCH + PAWS 後至 H 撤離點後送。",
+          bleedKind: "groin",
+          bleedX: 144,
+          bleedY: 214,
+          bleedRate: 25,
+          initialTension: false,
+          delayedTension: false,
+          delayedTensionAt: 999,
+          initSpO2: 95,
+          initHR: 112,
+          initAVPU: "P"
+        },
+        {
+          id: "shrapnel_axilla_tension",
+          situation: "破片波及倒地",
+          briefText: "通報：人員「破片波及倒地」，確切傷勢需卸除裝備與衣物後評估。注意雙側呼吸起伏變化（可能於處置途中出現張力性氣胸），所有流程完成後需將傷患帶至右側 H 撤離點後送。",
+          bleedKind: "axilla",
+          bleedX: 74,
+          bleedY: 112,
+          bleedRate: 26,
+          initialTension: true,
+          delayedTension: false,
+          delayedTensionAt: 999,
+          initSpO2: 91,
+          initHR: 120,
+          initAVPU: "V"
+        }
+      ];
+
+      // MARCH + PAWS Phases
+      const PHASES = [
+        { id: "M", label: "M出血", tasks: ["m_bleed", "m_conscious", "m_disarm"] },
+        { id: "A", label: "A氣道", tasks: ["a_helmet", "a_airway", "a_contra", "a_npa"] },
+        { id: "R", label: "R呼吸", tasks: ["r_back", "r_rise", "r_seal", "r_ndc"] },
+        { id: "C", label: "C循環", tasks: ["c_conscious", "c_pulse", "c_fluid"] },
+        { id: "H", label: "H保溫", tasks: ["h_blanket"] },
+        { id: "P", label: "P止痛", tasks: ["pa_conscious", "p_pain"] },
+        { id: "A2", label: "A抗生", tasks: ["pa_conscious", "a_abx"] },
+        { id: "W", label: "W敷料", tasks: ["w_wound"] },
+        { id: "S", label: "S夾板", tasks: ["s_splint"] }
+      ];
+
+      const canvas = document.getElementById("mapCanvas");
+      const ctx = canvas ? canvas.getContext("2d") : null;
+
+      let session = {
+        wave: 1,
+        evacCount: 0,
+        totalScore: 0,
+        lastScenarioId: ""
+      };
+
+      let g = null;
+      let keys = { up: false, down: false, left: false, right: false };
+      let bloodParticles = [];
+      let toastTimer = null;
+      let lastTs = 0;
+      let hudSyncAcc = 0;
+
+      function $(id) {
+        return document.getElementById(id);
+      }
+
+      function fmtClock(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+      }
+
+      function zoneAt(x) {
+        if (x < 138) return "RED";
+        if (x < 285) return "YELLOW";
+        return "GREEN";
+      }
+
+      function zoneText(z) {
+        if (z === "RED") return "紅區 CUF 敵火區";
+        if (z === "YELLOW") return "黃區 TFC 掩蔽區";
+        return "綠區 H 撤離點";
+      }
+
+      function pickNextScenario(waveNum) {
+        const candidates = SCENARIOS.filter((s) => s.id !== session.lastScenarioId);
+        const pool = candidates.length > 0 ? candidates : SCENARIOS;
+        const chosen = pool[(waveNum - 1 + Math.floor(Math.random() * pool.length)) % pool.length];
+        session.lastScenarioId = chosen.id;
+        return chosen;
+      }
+
+      function createWave(waveNum) {
+        const sc = pickNextScenario(waveNum);
+        return {
+          sc,
+          view: "MAP",
+          elapsed: 0,
+          score: 100,
+          phaseIdx: 0,
+          selectedGear: "tq",
+          gearRemoved: false,
+          topRemoved: false,
+          pantsRemoved: false,
+          flipped: false,
+          windlassTurns: 0,
+          tqApplied: false,
+          tqNeedsRecheck: false,
+          tqRechecked: false,
+          tqLoosenedDuringCarry: false,
+          carrying: false,
+          extracted: false,
+          paused: true,
+          ended: false,
+          endReason: "",
+          // Chest rise assessment state
+          riseAssessed: false,
+          riseNeedsNdc: sc.initialTension,
+          tensionActive: sc.initialTension,
+          delayedTriggered: false,
+          tasks: new Set(),
+          logs: [],
+          vitals: {
+            blood: 5000,
+            bleedRate: sc.bleedRate,
+            hr: sc.initHR,
+            sbp: 112,
+            dbp: 72,
+            rr: sc.initialTension ? 28 : 20,
+            spo2: sc.initSpO2,
+            temp: 36.8,
+            avpu: sc.initAVPU
+          },
+          medic: { x: 185, y: 195, walkPhase: 0, moving: false },
+          casualty: { x: 76, y: 195 }
+        };
+      }
+
+      function notify(msg, isWarn) {
+        const el = $("toast");
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.toggle("warn", Boolean(isWarn));
+        el.classList.add("show");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 2700);
+      }
+
+      function recordOk(msg) {
+        g.logs.push({ t: g.elapsed, ok: true, msg });
+        notify(msg, false);
+      }
+
+      function recordError(pts, msg) {
+        g.score = Math.max(0, g.score - pts);
+        g.logs.push({ t: g.elapsed, ok: false, msg: msg + " (-" + pts + "分)" });
+        notify(msg, true);
+      }
+
+      function triggerFatal(pts, reason) {
+        if (g.ended) return;
+        g.score = Math.max(0, g.score - pts);
+        g.logs.push({ t: g.elapsed, ok: false, msg: "致命錯誤：" + reason });
+        notify("致命錯誤：" + reason, true);
+        finishWave("FATAL", reason);
+      }
+
+      function refreshPhaseIndex() {
+        while (g.phaseIdx < PHASES.length - 1) {
+          if (PHASES[g.phaseIdx].tasks.every((t) => g.tasks.has(t))) {
+            g.phaseIdx++;
+          } else {
+            break;
+          }
+        }
+      }
+
+      function getIncompleteSummary() {
+        const labels = {
+          m_bleed: "大出血止血",
+          m_conscious: "M評估意識",
+          m_disarm: "卸除武器",
+          a_helmet: "脫除鋼盔",
+          a_airway: "暢通呼吸道",
+          a_contra: "查禁忌症",
+          a_npa: "鼻咽NPA",
+          r_back: "翻身看背",
+          r_rise: "評估呼吸起伏",
+          r_seal: "胸封貼片",
+          r_ndc: "針刺減壓NDC",
+          c_conscious: "C評估意識",
+          c_pulse: "循環脈搏",
+          c_fluid: "輸液/止血",
+          h_blanket: "保溫毯",
+          pa_conscious: "PA評估意識",
+          p_pain: "止痛藥P",
+          a_abx: "抗生素A",
+          w_wound: "傷口敷料W",
+          s_splint: "夾板S"
+        };
+        const out = [];
+        const seen = new Set();
+        PHASES.forEach((p) => {
+          p.tasks.forEach((t) => {
+            if (!g.tasks.has(t) && !seen.has(t)) {
+              seen.add(t);
+              out.push(labels[t] || t);
+            }
+          });
+        });
+        return out;
+      }
+
+      function buildPhaseStrip() {
+        const strip = $("phaseStrip");
+        if (!strip) return;
+        strip.innerHTML = "";
+        PHASES.forEach((p, idx) => {
+          const chip = document.createElement("span");
+          const isDone = p.tasks.every((t) => g.tasks.has(t));
+          const isActive = idx === g.phaseIdx && !isDone;
+          chip.className = "p-chip" + (isDone ? " done" : isActive ? " active" : "");
+          chip.textContent = p.label;
+          strip.appendChild(chip);
+        });
+      }
+
+      function buildIfakRail() {
+        const rail = $("ifakRail");
+        if (!rail) return;
+        rail.innerHTML = "";
+        GEAR_LIST.forEach((item) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "gear-btn" + (g.selectedGear === item.id ? " active" : "");
+          btn.dataset.gear = item.id;
+          btn.innerHTML = '<span class="g-ico">' + item.ico + "</span><span>" + item.name + "</span>";
+          btn.addEventListener("click", () => {
+            g.selectedGear = item.id;
+            syncHUD();
+          });
+          rail.appendChild(btn);
+        });
+      }
+
+      function setBoxAlert(id, cls) {
+        const el = $(id);
+        if (!el) return;
+        el.classList.remove("warn", "crit");
+        if (cls) el.classList.add(cls);
+      }
+
+      function syncHUD() {
+        const v = g.vitals;
+        const z = zoneAt(g.casualty.x);
+        const bloodPct = Math.max(0, Math.round((v.blood / 5000) * 100));
+
+        if ($("waveBadge")) $("waveBadge").textContent = "波次 #" + session.wave;
+        if ($("evacStat")) $("evacStat").textContent = "後送 " + session.evacCount;
+        if ($("scoreStat")) $("scoreStat").textContent = g.score + "分";
+        if ($("timeStat")) $("timeStat").textContent = fmtClock(g.elapsed);
+
+        if ($("vHR")) $("vHR").textContent = Math.round(v.hr);
+        setBoxAlert("vBoxHR", v.hr >= 132 ? "crit" : v.hr >= 112 ? "warn" : "");
+
+        if ($("vBP")) $("vBP").textContent = Math.round(v.sbp) + "/" + Math.round(v.dbp);
+        setBoxAlert("vBoxBP", v.sbp <= 84 ? "crit" : v.sbp <= 98 ? "warn" : "");
+
+        if ($("vRR")) $("vRR").textContent = Math.round(v.rr);
+        setBoxAlert("vBoxRR", v.rr >= 28 ? "crit" : v.rr >= 22 ? "warn" : "");
+
+        if ($("vSpO2")) $("vSpO2").textContent = Math.round(v.spo2) + "%";
+        setBoxAlert("vBoxSpO2", v.spo2 <= 88 ? "crit" : v.spo2 <= 93 ? "warn" : "");
+
+        if ($("vBlood")) $("vBlood").textContent = bloodPct + "%";
+        setBoxAlert("vBoxBlood", bloodPct <= 65 ? "crit" : bloodPct <= 82 ? "warn" : "");
+
+        if ($("vTemp")) $("vTemp").textContent = v.temp.toFixed(1) + "°";
+        setBoxAlert("vBoxTemp", v.temp <= 35.0 ? "crit" : v.temp <= 36.0 ? "warn" : "");
+
+        if ($("vAVPU")) $("vAVPU").textContent = v.avpu;
+        setBoxAlert("vBoxAVPU", v.avpu === "U" ? "crit" : v.avpu === "P" ? "warn" : "");
+
+        buildPhaseStrip();
+
+        // Map view badges & buttons
+        const zb = $("mapZoneBadge");
+        if (zb) {
+          zb.textContent = "傷患：" + zoneText(z);
+          zb.className = "m-pill " + (z === "RED" ? "red" : z === "YELLOW" ? "yellow" : "green");
+        }
+        if ($("mapCarryBadge")) $("mapCarryBadge").textContent = g.carrying ? "拖曳中" : "未拖曳";
+        if ($("btnDragCasualty")) $("btnDragCasualty").textContent = g.carrying ? "放下傷患" : "拖曳傷患";
+
+        const missing = getIncompleteSummary();
+        const canExtractNow = z === "GREEN" && missing.length === 0 && !g.ended && (!g.tqApplied || g.tqRechecked);
+        if ($("btnExtractCasualty")) {
+          $("btnExtractCasualty").textContent = g.tqNeedsRecheck
+            ? "先檢查止血帶再後送"
+            : canExtractNow
+            ? "執行後送（已達H點）"
+            : missing.length > 0
+              ? "H 撤離點（剩 " + missing.length + " 項）"
+              : "請拖至右側 H 撤離點";
+          $("btnExtractCasualty").className = "btn " + (canExtractNow ? "btn-green" : "btn-sky");
+        }
+
+        // Care view banners
+        if ($("careSituation")) $("careSituation").textContent = "情境：" + g.sc.situation;
+        const toolObj = GEAR_LIST.find((x) => x.id === g.selectedGear);
+        if ($("careSelectedTool") && toolObj) $("careSelectedTool").textContent = "器材：" + toolObj.name;
+
+        if ($("careChestRiseText")) {
+          if (!g.riseAssessed) {
+            $("careChestRiseText").textContent = "呼吸起伏：尚未評估";
+            $("careChestRiseText").style.color = "#fde68a";
+          } else if (g.riseNeedsNdc) {
+            $("careChestRiseText").textContent = "呼吸起伏：不對稱（需 NDC 針刺減壓）";
+            $("careChestRiseText").style.color = "#fca5a5";
+          } else {
+            $("careChestRiseText").textContent = "呼吸起伏：雙側對稱（暫不需 NDC）";
+            $("careChestRiseText").style.color = "#86efac";
+          }
+        }
+
+        const clothParts = [];
+        if (!g.gearRemoved) clothParts.push("裝備");
+        if (!g.topRemoved) clothParts.push("上衣");
+        if (!g.pantsRemoved) clothParts.push("褲子");
+        if ($("careExposeText")) {
+          $("careExposeText").textContent = clothParts.length === 0 ? "衣物：已全脫（注意失溫）" : "未脫：" + clothParts.join("、");
+          $("careExposeText").style.color = g.topRemoved && g.pantsRemoved && !g.tasks.has("h_blanket") ? "#fca5a5" : "#9fb6a6";
+        }
+
+        document.querySelectorAll(".gear-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.gear === g.selectedGear);
+        });
+
+        // Inspection button states
+        if ($("actGear")) $("actGear").classList.toggle("ok-state", g.gearRemoved);
+        if ($("actTop")) $("actTop").classList.toggle("ok-state", g.topRemoved);
+        if ($("actPants")) $("actPants").classList.toggle("ok-state", g.pantsRemoved);
+        if ($("actDisarm")) $("actDisarm").classList.toggle("ok-state", g.tasks.has("m_disarm"));
+        if ($("actConscious")) $("actConscious").classList.toggle("ok-state", g.tasks.has("m_conscious") && g.tasks.has("c_conscious"));
+        if ($("actHelmet")) $("actHelmet").classList.toggle("ok-state", g.tasks.has("a_helmet"));
+        if ($("actAirway")) $("actAirway").classList.toggle("ok-state", g.tasks.has("a_airway"));
+        if ($("actContra")) $("actContra").classList.toggle("ok-state", g.tasks.has("a_contra"));
+        if ($("actFlip")) $("actFlip").classList.toggle("ok-state", g.tasks.has("r_back"));
+        if ($("actChestRise")) $("actChestRise").classList.toggle("ok-state", g.riseAssessed && !g.riseNeedsNdc);
+        if ($("actPulse")) $("actPulse").classList.toggle("ok-state", g.tasks.has("c_pulse"));
+        if ($("actBlanket")) $("actBlanket").classList.toggle("ok-state", g.tasks.has("h_blanket"));
+
+        // SVG Layers & Revealed Wounds
+        if ($("svgHelmet")) $("svgHelmet").style.display = g.gearRemoved || g.tasks.has("a_helmet") ? "none" : "block";
+        if ($("svgVest")) $("svgVest").style.display = g.gearRemoved ? "none" : "block";
+        if ($("svgTop")) $("svgTop").style.display = g.topRemoved ? "none" : "block";
+        if ($("svgPants")) $("svgPants").style.display = g.pantsRemoved ? "none" : "block";
+
+        const anyClothOff = g.topRemoved || g.pantsRemoved;
+        if ($("svgDiscoveredWounds")) $("svgDiscoveredWounds").style.display = anyClothOff ? "block" : "none";
+
+        const bleedVisible =
+          (g.sc.bleedKind === "limb" && g.pantsRemoved) ||
+          (g.sc.bleedKind === "groin" && g.pantsRemoved) ||
+          (g.sc.bleedKind === "axilla" && g.topRemoved);
+
+        if ($("wBleedSpot")) {
+          $("wBleedSpot").style.display = bleedVisible ? "block" : "none";
+          $("wBleedSpot").setAttribute("cx", g.sc.bleedX);
+          $("wBleedSpot").setAttribute("cy", g.sc.bleedY);
+        }
+        if ($("wChestSpot")) $("wChestSpot").style.display = !g.flipped && g.topRemoved ? "block" : "none";
+        if ($("wBackSpot")) $("wBackSpot").style.display = g.flipped && g.topRemoved ? "block" : "none";
+        if ($("wArmSpot")) $("wArmSpot").style.display = !g.flipped && g.topRemoved ? "block" : "none";
+
+        if ($("svgSideLabel")) $("svgSideLabel").textContent = g.flipped ? "背面視角（俯臥）" : "正面視角（仰臥）";
+        if ($("actFlip")) $("actFlip").textContent = g.flipped ? "翻回正面" : "翻身看背";
+        if ($("svgFace")) $("svgFace").style.display = g.flipped ? "none" : "block";
+
+        // Hotspots
+        const hsBleed = $("hsBleed");
+        if (hsBleed) {
+          hsBleed.style.display = !g.flipped ? "block" : "none";
+          $("hsBleedCircle").setAttribute("cx", g.sc.bleedX);
+          $("hsBleedCircle").setAttribute("cy", g.sc.bleedY);
+          $("hsBleedText").setAttribute("x", g.sc.bleedX);
+          $("hsBleedText").setAttribute("y", g.sc.bleedY + 3.5);
+          $("hsBleedText").textContent = bleedVisible
+            ? g.sc.bleedKind === "limb" ? "CAT" : "紗布"
+            : "待查";
+          hsBleed.classList.toggle("done", g.tasks.has("m_bleed"));
+          hsBleed.classList.toggle("urgent", !g.tasks.has("m_bleed"));
+        }
+
+        if ($("hsHead")) $("hsHead").classList.toggle("done", g.tasks.has("a_npa"));
+        if ($("hsChest")) {
+          $("hsChest").style.display = !g.flipped ? "block" : "none";
+          $("hsChest").classList.toggle("done", g.tasks.has("r_seal") && g.tasks.has("r_ndc"));
+        }
+        if ($("hsBack")) {
+          $("hsBack").style.display = g.flipped ? "block" : "none";
+          $("hsBack").classList.toggle("done", g.tasks.has("r_back"));
+        }
+        if ($("hsTorso")) $("hsTorso").classList.toggle("done", g.tasks.has("h_blanket"));
+        if ($("hsArm")) {
+          $("hsArm").style.display = !g.flipped ? "block" : "none";
+          $("hsArm").classList.toggle("done", g.tasks.has("w_wound") && g.tasks.has("s_splint"));
+        }
+
+        // Treatment overlays
+        if ($("visTq")) $("visTq").style.display = g.sc.bleedKind === "limb" && g.tasks.has("m_bleed") ? "block" : "none";
+        if ($("visGauze")) {
+          $("visGauze").style.display = g.sc.bleedKind !== "limb" && g.tasks.has("m_bleed") ? "block" : "none";
+          $("visGauze").setAttribute("x", g.sc.bleedX - 10);
+          $("visGauze").setAttribute("y", g.sc.bleedY - 8);
+        }
+        if ($("visNpa")) $("visNpa").style.display = g.tasks.has("a_npa") ? "block" : "none";
+        if ($("visChestSeal")) $("visChestSeal").style.display = !g.flipped && g.tasks.has("r_seal") ? "block" : "none";
+        if ($("visNdc")) $("visNdc").style.display = !g.flipped && g.tasks.has("r_ndc") ? "block" : "none";
+        if ($("visSplint")) $("visSplint").style.display = g.tasks.has("s_splint") ? "block" : "none";
+        if ($("visBlanket")) $("visBlanket").style.display = g.tasks.has("h_blanket") ? "block" : "none";
+      }
+
+      function switchView(targetView) {
+        g.view = targetView;
+        if ($("mapView")) $("mapView").classList.toggle("active", targetView === "MAP");
+        if ($("careView")) $("careView").classList.toggle("active", targetView === "CARE");
+        if ($("btnViewSwitch")) {
+          $("btnViewSwitch").textContent = targetView === "MAP" ? "切換救護視角" : "返回戰場地圖";
+        }
+        syncHUD();
+      }
+
+      function isInRedZone() {
+        return zoneAt(g.casualty.x) === "RED";
+      }
+
+      function checkSafeZone(actionName) {
+        if (isInRedZone()) {
+          recordError(15, "紅區敵火下禁止「" + actionName + "」！請先拖曳至掩蔽物後");
+          return false;
+        }
+        return true;
+      }
+
+      function checkMCompleted() {
+        if (!g.tasks.has("m_bleed")) {
+          recordError(15, "M 階段大出血尚未控制，請先處理出血處！");
+          return false;
+        }
+        if (!g.tasks.has("m_conscious")) {
+          recordError(10, "掩蔽物後 M 階段尚未「評估意識」");
+          return false;
+        }
+        if (!g.tasks.has("m_disarm")) {
+          recordError(10, "掩蔽物後 M 階段尚未「卸除武器」");
+          return false;
+        }
+        return true;
+      }
+
+      function handleZoneTap(zone) {
+        if (g.ended || g.paused) return;
+        const tool = g.selectedGear;
+        const sc = g.sc;
+
+        // Massive Hemorrhage Hotspot
+        if (zone === "bleed") {
+          if (g.tasks.has("m_bleed")) {
+            return notify("此處大出血已完成控制", false);
+          }
+
+          if (sc.bleedKind === "limb") {
+            if (tool !== "tq") {
+              return notify("肢體動脈出血請選用「CAT止血帶」", true);
+            }
+            // 敵火下四肢大出血可直接使用 CAT，不要求先脫除衣物。
+            if (isInRedZone()) {
+              recordOk("敵火下不要求脫除衣物；請將 CAT 止血帶打高、打緊並持續觀察");
+            } else if (!g.pantsRemoved) {
+              recordError(10, "進入掩蔽物後，請依流程卸除裝備並脫褲子檢查傷口");
+              return;
+            }
+            g.windlassTurns = 0;
+            if ($("windlassCounter")) $("windlassCounter").textContent = "絞棒旋轉 (0/3)";
+            if ($("windlassModal")) $("windlassModal").classList.add("open");
+            return;
+          }
+
+          // Junctional hemorrhage (groin / axilla)
+          if (tool === "tq") {
+            recordError(15, "交界處無法使用 CAT 止血帶！需於掩蔽物/撤離點使用「止血紗布」填塞");
+            return;
+          }
+          if (tool !== "gauze") {
+            return notify("交界處大出血請選用「止血紗布」填塞止血", true);
+          }
+          if (!checkSafeZone("交界處止血紗布填塞")) return;
+          if (!g.gearRemoved) {
+            recordError(10, "請先「卸除裝備」");
+            return;
+          }
+          if (sc.bleedKind === "groin" && !g.pantsRemoved) {
+            recordError(10, "請先「脫褲子」露出鼠蹊部傷口再填塞止血");
+            return;
+          }
+          if (sc.bleedKind === "axilla" && !g.topRemoved) {
+            recordError(10, "請先「脫上衣」露出腋下傷口再填塞止血");
+            return;
+          }
+          g.tasks.add("m_bleed");
+          g.vitals.bleedRate = 0;
+          recordOk("交界處大出血已使用「止血紗布」完成填塞止血！");
+          refreshPhaseIndex();
+          syncHUD();
+          return;
+        }
+
+        if (!checkSafeZone(tool)) return;
+
+        // Head / NPA (Phase A)
+        if (zone === "head") {
+          if (tool !== "npa") return notify("頭部請選用「鼻咽NPA」", true);
+          if (!checkMCompleted()) return;
+          if (!g.tasks.has("a_helmet")) {
+            recordError(15, "A 階段必須先「脫除鋼盔」！");
+            return;
+          }
+          if (!g.tasks.has("a_airway")) {
+            recordError(15, "A 階段必須先「暢通呼吸道」！");
+            return;
+          }
+          if (!g.tasks.has("a_contra")) {
+            recordError(15, "置入鼻咽 NPA 前必須先「查禁忌症」！");
+            return;
+          }
+          g.tasks.add("a_npa");
+          recordOk("鼻咽呼吸道 (NPA) 置入完成！");
+          refreshPhaseIndex();
+          syncHUD();
+          return;
+        }
+
+        // Chest / NDC & Chest Seal (Phase R)
+        if (zone === "chest") {
+          if (!checkMCompleted()) return;
+          if (!g.gearRemoved || !g.topRemoved) {
+            recordError(10, "檢查與處置胸部前，請先「卸除裝備」並「脫上衣」");
+            return;
+          }
+          if (tool === "seal") {
+            g.tasks.add("r_seal");
+            recordOk("前胸開放性傷口已貼上「胸封貼片」");
+          } else if (tool === "ndc") {
+            if (!g.tasks.has("r_back")) {
+              recordError(15, "必須先「翻身看背」檢查後，再「評估呼吸起伏」才能使用 NDC！");
+              return;
+            }
+            if (!g.riseAssessed) {
+              recordError(15, "尚未「評估呼吸起伏」！請先評估雙側起伏是否一致再執行 NDC");
+              return;
+            }
+            if (!g.riseNeedsNdc) {
+              recordError(15, "目前呼吸起伏對稱，無需執行 NDC 針刺減壓！");
+              return;
+            }
+            g.tasks.add("r_ndc");
+            g.tensionActive = false;
+            g.riseNeedsNdc = false;
+            recordOk("NDC 針刺減壓完成！張力性氣胸緩解、SpO2 回升");
+          } else {
+            return notify("胸部請使用「胸封貼片」或「針刺NDC」", true);
+          }
+          refreshPhaseIndex();
+          syncHUD();
+          return;
+        }
+
+        // Back inspection confirmation
+        if (zone === "back") {
+          if (!g.tasks.has("r_back")) {
+            g.tasks.add("r_back");
+            recordOk("已確認背部傷口，請接著按「評估呼吸起伏」");
+            refreshPhaseIndex();
+            syncHUD();
+          } else {
+            notify("背部已檢查完成", false);
+          }
+          return;
+        }
+
+        // Torso / Hypothermia Blanket (Phase H)
+        if (zone === "torso") {
+          if (tool !== "blanket") return notify("軀幹請選用「保溫毯」", true);
+          if (!checkMCompleted()) return;
+          g.tasks.add("h_blanket");
+          recordOk("已覆蓋「保溫毯」，體溫流失已控制");
+          refreshPhaseIndex();
+          syncHUD();
+          return;
+        }
+
+        // Right Arm / PAWS W & S
+        if (zone === "arm") {
+          if (!checkMCompleted()) return;
+          if (!g.topRemoved) {
+            recordError(10, "請先「脫上衣」露出手臂傷口");
+            return;
+          }
+          if (tool === "wound") {
+            g.tasks.add("w_wound");
+            recordOk("次要傷口敷料包紮完成 (PAWS-W)");
+          } else if (tool === "splint") {
+            g.tasks.add("s_splint");
+            recordOk("夾板固定完成 (PAWS-S)！可前往右側 H 撤離點");
+          } else {
+            return notify("右臂請選用「傷口敷料W」或「夾板S」", true);
+          }
+          refreshPhaseIndex();
+          syncHUD();
+        }
+      }
+
+      function handleWindlassClick() {
+        g.windlassTurns++;
+        if ($("windlassCounter")) {
+          $("windlassCounter").textContent = "絞棒旋轉 (" + g.windlassTurns + "/3)";
+        }
+        if (g.windlassTurns >= 3) {
+          if ($("windlassModal")) $("windlassModal").classList.remove("open");
+          g.tasks.add("m_bleed");
+          g.tqApplied = true;
+          g.tqNeedsRecheck = false;
+          g.tqRechecked = false;
+          g.vitals.bleedRate = 0;
+          recordOk("CAT 止血帶已打高、打緊並完成絞緊！動脈出血已停止；搬運後須再次檢查是否鬆脫");
+          refreshPhaseIndex();
+          syncHUD();
+        }
+      }
+
+      function handleFluidOrPulseGear(gearId) {
+        if (g.ended || g.paused) return;
+        if (!checkSafeZone(gearId)) return;
+        if (!checkMCompleted()) return;
+
+        if (gearId === "fluid") {
+          if (!g.tasks.has("c_conscious")) {
+            recordError(15, "C 循環階段處置前必須先「評估意識」！");
+            return;
+          }
+          g.tasks.add("c_fluid");
+          recordOk("循環復甦輸液/止血處置完成 (C)");
+        } else if (gearId === "pain") {
+          if (!g.tasks.has("pa_conscious")) {
+            recordError(15, "給予止痛藥 P 前必須先「評估意識」！");
+            return;
+          }
+          g.tasks.add("p_pain");
+          recordOk("止痛藥包給藥完成 (PAWS-P)");
+        } else if (gearId === "abx") {
+          if (!g.tasks.has("pa_conscious")) {
+            recordError(15, "給予抗生素 A 前必須先「評估意識」！");
+            return;
+          }
+          g.tasks.add("a_abx");
+          recordOk("戰傷抗生素給藥完成 (PAWS-A)");
+        }
+        refreshPhaseIndex();
+        syncHUD();
+      }
+
+      function recheckTourniquet() {
+        if (g.ended || g.paused) return;
+        if (!g.tqNeedsRecheck) return notify("目前沒有需要重新檢查的止血帶", false);
+        g.tqNeedsRecheck = false;
+        g.tqRechecked = true;
+        g.tqLoosenedDuringCarry = false;
+        if ($("btnRecheckTourniquet")) $("btnRecheckTourniquet").style.display = "none";
+        g.vitals.bleedRate = 0;
+        recordOk("已檢查止血帶：搬運後重新確認位置、高度與緊度，未發現鬆脫");
+        syncHUD();
+      }
+
+      function attemptExtraction() {
+        if (g.ended || g.paused) return;
+        const missing = getIncompleteSummary();
+        if (missing.length > 0) {
+          notify("尚未完成 MARCH-PAWS！缺少：" + missing.slice(0, 3).join("、") + (missing.length > 3 ? "等" + missing.length + "項" : ""), true);
+          return;
+        }
+        if (zoneAt(g.casualty.x) !== "GREEN") {
+          notify("請先將傷患拖曳至地圖右側綠色 H 撤離點", true);
+          return;
+        }
+        if (g.tqApplied && !g.tqRechecked) {
+          g.tqNeedsRecheck = true;
+          g.tqLoosenedDuringCarry = true;
+          if ($("btnRecheckTourniquet")) $("btnRecheckTourniquet").style.display = "block";
+          notify("搬運可能使止血帶鬆脫！請先按「檢查止血帶」確認位置、高度與緊度", true);
+          syncHUD();
+          return;
+        }
+        g.carrying = false;
+        g.extracted = true;
+        recordOk("完成全部 MARCH-PAWS 並於 H 撤離點安全後送！");
+        finishWave("EXTRACTED", "安全後送完成");
+      }
+
+      function computeGrade(score, reason) {
+        if (reason !== "EXTRACTED") return "F";
+        if (score >= 90) return "S";
+        if (score >= 80) return "A";
+        if (score >= 70) return "B";
+        if (score >= 60) return "C";
+        return "F";
+      }
+
+      function finishWave(reason, labelText) {
+        if (g.ended) return;
+        g.ended = true;
+        g.endReason = reason;
+        if (reason === "EXTRACTED") {
+          session.evacCount++;
+          session.totalScore += g.score;
+        }
+
+        const grade = computeGrade(g.score, reason);
+        const bloodPct = Math.max(0, Math.round((g.vitals.blood / 5000) * 100));
+
+        if ($("aarHeading")) $("aarHeading").textContent = "波次 #" + session.wave + " AAR 成績";
+        if ($("aarStatusTag")) {
+          $("aarStatusTag").textContent = labelText;
+          $("aarStatusTag").style.color = reason === "EXTRACTED" ? "#86efac" : "#fca5a5";
+        }
+        if ($("aarGrade")) {
+          $("aarGrade").textContent = grade;
+          $("aarGrade").classList.toggle("f", grade === "F");
+        }
+        if ($("aarWaveScore")) $("aarWaveScore").textContent = g.score;
+        if ($("aarEvacCount")) $("aarEvacCount").textContent = session.evacCount;
+        if ($("aarTotalScore")) $("aarTotalScore").textContent = session.totalScore;
+        if ($("aarElapsed")) $("aarElapsed").textContent = fmtClock(g.elapsed);
+        if ($("aarBloodPct")) $("aarBloodPct").textContent = bloodPct + "%";
+
+        const pBox = $("aarPhases");
+        if (pBox) {
+          pBox.innerHTML = "";
+          PHASES.forEach((p) => {
+            const ok = p.tasks.every((t) => g.tasks.has(t));
+            const item = document.createElement("div");
+            item.className = "p-item" + (ok ? " ok" : "");
+            item.textContent = p.label + " " + (ok ? "✔" : "—");
+            pBox.appendChild(item);
+          });
+        }
+
+        const lBox = $("aarLogs");
+        if (lBox) {
+          lBox.innerHTML = g.logs.length
+            ? g.logs
+                .map((l) => '<div class="' + (l.ok ? "l-ok" : "l-err") + '">[' + fmtClock(l.t) + "] " + l.msg + "</div>")
+                .join("")
+            : '<div class="l-ok">處置流暢，無失誤紀錄</div>';
+        }
+
+        if ($("aarModal")) $("aarModal").classList.add("open");
+        syncHUD();
+      }
+
+      function launchWave(waveNum) {
+        session.wave = waveNum;
+        g = createWave(waveNum);
+        bloodParticles = [];
+        keys = { up: false, down: false, left: false, right: false };
+
+        if ($("aarModal")) $("aarModal").classList.remove("open");
+        if ($("windlassModal")) $("windlassModal").classList.remove("open");
+
+        buildIfakRail();
+        switchView("MAP");
+
+        if ($("briefWaveTag")) $("briefWaveTag").textContent = "波次 #" + waveNum;
+        if ($("briefTitle")) $("briefTitle").textContent = "傷患通報：" + g.sc.situation;
+        if ($("briefBody")) $("briefBody").textContent = g.sc.briefText;
+        if ($("briefModal")) $("briefModal").classList.add("open");
+
+        syncHUD();
+      }
+
+      function makeShareSummary() {
+        return "【TCCC CLS 戰術救護模擬器】已後送 " + session.evacCount + " 人｜累計總分 " + session.totalScore + " 分（波次 #" + session.wave + "）";
+      }
+
+      function copyToClipboard(text, okMsg) {
+        try {
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+            navigator.clipboard.writeText(text).then(
+              () => notify(okMsg, false),
+              () => execCopyFallback(text, okMsg)
+            );
+            return;
+          }
+        } catch (err) {}
+        execCopyFallback(text, okMsg);
+      }
+
+      function execCopyFallback(text, okMsg) {
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+          notify(okMsg, false);
+        } catch (err) {
+          notify("請手動選取文字框複製", true);
+        }
+      }
+
+      // Render Battlefield Map & Vector Characters
+      function renderMap(nowSec) {
+        if (!ctx) return;
+        ctx.clearRect(0, 0, 400, 350);
+
+        // Ground & Tactical Grid
+        ctx.fillStyle = "#16221b";
+        ctx.fillRect(0, 0, 400, 350);
+        ctx.strokeStyle = "rgba(130, 175, 142, 0.08)";
+        ctx.lineWidth = 1;
+        for (let x = 0; x <= 400; x += 25) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, 350);
+          ctx.stroke();
+        }
+        for (let y = 0; y <= 350; y += 25) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(400, y);
+          ctx.stroke();
+        }
+
+        // Red Zone (CUF)
+        const pulse = 0.13 + Math.sin(nowSec * 4.2) * 0.045;
+        ctx.fillStyle = "rgba(239, 68, 68, " + pulse.toFixed(3) + ")";
+        ctx.fillRect(0, 0, 138, 350);
+        ctx.fillStyle = "#fca5a5";
+        ctx.font = "bold 10.5px sans-serif";
+        ctx.fillText("紅區 CUF 敵火", 12, 34);
+
+        // Yellow Zone (TFC)
+        ctx.fillStyle = "rgba(245, 158, 11, 0.1)";
+        ctx.fillRect(138, 0, 147, 350);
+        ctx.fillStyle = "#fde68a";
+        ctx.fillText("黃區 TFC 掩蔽", 162, 34);
+
+        // Sandbag Barrier
+        ctx.fillStyle = "#6e5c44";
+        ctx.strokeStyle = "#a88f6c";
+        ctx.lineWidth = 1.4;
+        for (let sy = 76; sy <= 272; sy += 24) {
+          ctx.beginPath();
+          ctx.roundRect(132, sy, 18, 20, 5);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // Green Extraction Zone (H)
+        ctx.fillStyle = "rgba(34, 197, 94, 0.14)";
+        ctx.fillRect(285, 0, 115, 350);
+        ctx.strokeStyle = "#22c55e";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(342, 178, 35, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "#86efac";
+        ctx.font = "bold 28px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("H", 342, 188);
+        ctx.font = "bold 10.5px sans-serif";
+        ctx.fillText("撤離點", 342, 228);
+        ctx.textAlign = "left";
+
+        // Casualty Character
+        if (!g.extracted) {
+          const c = g.casualty;
+          ctx.save();
+          ctx.translate(c.x, c.y);
+
+          // Weapon until disarmed
+          if (!g.tasks.has("m_disarm")) {
+            ctx.strokeStyle = "#374151";
+            ctx.lineWidth = 3.6;
+            ctx.beginPath();
+            ctx.moveTo(-14, 14);
+            ctx.lineTo(18, 17);
+            ctx.stroke();
+            ctx.fillStyle = "#f59e0b";
+            ctx.fillRect(-17, 12, 5, 4);
+          }
+
+          // Legs & Torso
+          ctx.fillStyle = g.pantsRemoved ? "#cfa37d" : "#3d5443";
+          ctx.strokeStyle = "#7c9c84";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.roundRect(2, -7, 18, 6, 3);
+          ctx.fill();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.roundRect(2, 1, 18, 6, 3);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = g.topRemoved ? "#cfa37d" : "#3d5443";
+          ctx.beginPath();
+          ctx.roundRect(-14, -9, 18, 18, 5);
+          ctx.fill();
+          ctx.stroke();
+
+          // Head & Helmet
+          ctx.fillStyle = "#dcb898";
+          ctx.beginPath();
+          ctx.arc(-20, 0, 6.8, 0, Math.PI * 2);
+          ctx.fill();
+          if (!g.gearRemoved && !g.tasks.has("a_helmet")) {
+            ctx.fillStyle = "#324335";
+            ctx.beginPath();
+            ctx.arc(-21, 0, 7.4, Math.PI * 0.55, Math.PI * 1.45);
+            ctx.fill();
+          }
+
+          ctx.fillStyle = "#fde68a";
+          ctx.font = "bold 10px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("傷患#" + session.wave, 0, -15);
+          ctx.restore();
+
+          if (g.vitals.bleedRate > 0 && Math.random() < 0.45) {
+            bloodParticles.push({
+              x: c.x + 8,
+              y: c.y + 3,
+              vx: (Math.random() - 0.2) * 36,
+              vy: (Math.random() - 0.5) * 26,
+              life: 0.65
+            });
+          }
+        }
+
+        // Blood Particles
+        for (let i = bloodParticles.length - 1; i >= 0; i--) {
+          const p = bloodParticles[i];
+          ctx.fillStyle = "rgba(239, 68, 68, " + Math.max(0, p.life) + ")";
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 2.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // CLS Medic Character with Walking Animation
+        const m = g.medic;
+        const swing = m.moving ? Math.sin(m.walkPhase * 12) * 5 : 0;
+        ctx.save();
+        ctx.translate(m.x, m.y);
+
+        // Walking legs
+        ctx.fillStyle = "#2f4133";
+        ctx.strokeStyle = "#6e8a74";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(-8, 6 + swing * 0.5, 6, 10, 3);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.roundRect(2, 6 - swing * 0.5, 6, 10, 3);
+        ctx.fill();
+        ctx.stroke();
+
+        // Tactical vest/torso
+        ctx.fillStyle = "#405a47";
+        ctx.beginPath();
+        ctx.roundRect(-11, -8, 22, 16, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        // Red Cross patch
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(8, -4, 7, 7);
+        ctx.fillStyle = "#ef4444";
+        ctx.fillRect(10.5, -3, 2, 5);
+        ctx.fillRect(9, -1.5, 5, 2);
+
+        // Head & Helmet
+        ctx.fillStyle = "#e2c0a2";
+        ctx.beginPath();
+        ctx.arc(0, -13, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#2f3f31";
+        ctx.beginPath();
+        ctx.arc(0, -15, 7.8, Math.PI, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#86efac";
+        ctx.font = "bold 10px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("CLS", 0, -25);
+        ctx.restore();
+      }
+
+      function stepSimulation(dt) {
+        if (!g.ended && !g.paused) {
+          g.elapsed += dt;
+          const v = g.vitals;
+
+          // Delayed tension pneumothorax onset
+          if (g.sc.delayedTension && !g.delayedTriggered && g.elapsed >= g.sc.delayedTensionAt) {
+            g.delayedTriggered = true;
+            g.tensionActive = true;
+            g.riseNeedsNdc = true;
+            g.riseAssessed = false;
+            g.tasks.delete("r_ndc");
+            notify("⚠️ 傷患出現延遲性張力性氣胸！請評估呼吸起伏並處置", true);
+          }
+
+          // Bleeding & Hemodynamics
+          if (v.bleedRate > 0) {
+            v.blood = Math.max(0, v.blood - v.bleedRate * dt);
+            v.hr = Math.min(164, v.hr + 1.15 * dt);
+            v.sbp = Math.max(54, v.sbp - 0.56 * dt);
+            v.dbp = Math.max(34, v.dbp - 0.35 * dt);
+          } else {
+            v.hr = Math.max(84, v.hr - 0.85 * dt);
+            v.sbp = Math.min(118, v.sbp + 0.38 * dt);
+            v.dbp = Math.min(76, v.dbp + 0.24 * dt);
+          }
+
+          // Respiration & SpO2
+          if (g.tensionActive && !g.tasks.has("r_ndc")) {
+            const drop = g.tasks.has("r_seal") ? 0.35 : 0.72;
+            v.spo2 = Math.max(68, v.spo2 - drop * dt);
+            v.rr = Math.min(34, v.rr + 0.42 * dt);
+          } else {
+            v.spo2 = Math.min(98, v.spo2 + (g.tasks.has("a_npa") ? 1.4 : 0.7) * dt);
+            v.rr = Math.max(16, v.rr - 0.65 * dt);
+          }
+
+          // Temperature (faster drop if BOTH top & pants removed without blanket)
+          if (!g.tasks.has("h_blanket")) {
+            const exposedBoth = g.topRemoved && g.pantsRemoved;
+            const tempDrop = exposedBoth ? 0.085 : 0.016;
+            v.temp = Math.max(32.0, v.temp - tempDrop * dt);
+          } else {
+            v.temp = Math.min(36.8, v.temp + 0.045 * dt);
+          }
+
+          // AVPU consciousness level
+          if (v.blood < 2950 || v.spo2 < 78) v.avpu = "U";
+          else if (v.blood < 3650 || v.spo2 < 86) v.avpu = "P";
+          else if (v.blood < 4450 || v.spo2 < 93) v.avpu = "V";
+          else v.avpu = "A";
+
+          // Fatal bleed-out check
+          if (v.blood <= 2500) {
+            triggerFatal(100, "傷患失血性休克死亡");
+            return;
+          }
+
+          // Movement
+          const moveSpeed = g.carrying ? 78 : 135;
+          let mx = 0;
+          let my = 0;
+          if (keys.up) my -= 1;
+          if (keys.down) my += 1;
+          if (keys.left) mx -= 1;
+          if (keys.right) mx += 1;
+
+          g.medic.moving = mx !== 0 || my !== 0;
+          if (g.medic.moving) {
+            const mag = Math.hypot(mx, my) || 1;
+            g.medic.x = Math.max(20, Math.min(380, g.medic.x + (mx / mag) * moveSpeed * dt));
+            g.medic.y = Math.max(52, Math.min(330, g.medic.y + (my / mag) * moveSpeed * dt));
+            g.medic.walkPhase += dt;
+
+            if (g.carrying && !g.extracted) {
+              g.casualty.x = Math.max(30, Math.min(368, g.medic.x - 24));
+              g.casualty.y = g.medic.y;
+            }
+          }
+        }
+
+        for (let i = bloodParticles.length - 1; i >= 0; i--) {
+          const p = bloodParticles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.life -= dt * 1.45;
+          if (p.life <= 0) bloodParticles.splice(i, 1);
+        }
+
+        hudSyncAcc += dt;
+        if (hudSyncAcc >= 0.2) {
+          hudSyncAcc = 0;
+          syncHUD();
+        }
+      }
+
+      function mainLoop(timestamp) {
+        if (!lastTs) lastTs = timestamp;
+        const dt = Math.min(0.05, (timestamp - lastTs) / 1000);
+        lastTs = timestamp;
+
+        stepSimulation(dt);
+        if (g.view === "MAP") {
+          renderMap(timestamp / 1000);
+        }
+        requestAnimationFrame(mainLoop);
+      }
+
+      function wireEvents() {
+        $("btnStartWave").addEventListener("click", () => {
+          $("briefModal").classList.remove("open");
+          g.paused = false;
+          notify("紅區肢體大出血可直接用 CAT；不要求脫衣，請打高、打緊並持續觀察，其餘處置拖至掩蔽物後", false);
+        });
+
+        $("btnViewSwitch").addEventListener("click", () => {
+          switchView(g.view === "MAP" ? "CARE" : "MAP");
+        });
+
+        $("btnToCare").addEventListener("click", () => switchView("CARE"));
+
+        $("btnDragCasualty").addEventListener("click", () => {
+          if (g.ended || g.paused || g.extracted) return;
+          const dist = Math.hypot(g.medic.x - g.casualty.x, g.medic.y - g.casualty.y);
+          if (!g.carrying && dist > 62) {
+            return notify("請先走近傷患再按「拖曳傷患」", true);
+          }
+          g.carrying = !g.carrying;
+          notify(g.carrying ? "已拖曳傷患，請往黃區掩蔽物或右側 H 撤離點移動" : "已放下傷患", false);
+          syncHUD();
+        });
+
+        $("btnRecheckTourniquet").addEventListener("click", recheckTourniquet);
+        $("btnExtractCasualty").addEventListener("click", attemptExtraction);
+        $("btnWindlassTurn").addEventListener("click", handleWindlassClick);
+
+        // Sequential Gear & Segmented Clothing Removal
+        $("actGear").addEventListener("click", () => {
+          if (!checkSafeZone("卸除裝備")) return;
+          g.gearRemoved = true;
+          recordOk("已卸除戰術裝備，請接著「脫上衣」或「脫褲子」檢查");
+          syncHUD();
+        });
+
+        $("actTop").addEventListener("click", () => {
+          if (!checkSafeZone("脫上衣")) return;
+          if (!g.gearRemoved) return notify("請先按「卸除裝備」", true);
+          g.topRemoved = true;
+          if (g.pantsRemoved && !g.tasks.has("h_blanket")) {
+            notify("⚠️ 上衣與褲子皆已脫除且未蓋保溫毯，體溫將快速下降！", true);
+          } else {
+            recordOk("已脫除作戰上衣，胸部與上肢傷口已可檢查");
+          }
+          syncHUD();
+        });
+
+        $("actPants").addEventListener("click", () => {
+          if (!checkSafeZone("脫褲子")) return;
+          if (!g.gearRemoved) return notify("請先按「卸除裝備」", true);
+          g.pantsRemoved = true;
+          if (g.topRemoved && !g.tasks.has("h_blanket")) {
+            notify("⚠️ 上衣與褲子皆已脫除且未蓋保溫毯，體溫將快速下降！", true);
+          } else {
+            recordOk("已脫除作戰褲子，下肢與鼠蹊傷口已可檢查");
+          }
+          syncHUD();
+        });
+
+        $("actDisarm").addEventListener("click", () => {
+          if (!checkSafeZone("卸除武器")) return;
+          g.tasks.add("m_disarm");
+          recordOk("已卸除傷患武器，現場安全確認");
+          refreshPhaseIndex();
+          syncHUD();
+        });
+
+        $("actConscious").addEventListener("click", () => {
+          if (!checkSafeZone("評估意識")) return;
+          const pId = PHASES[g.phaseIdx].id;
+          if (pId === "M") {
+            g.tasks.add("m_conscious");
+            recordOk("M 階段意識評估完成 (" + g.vitals.avpu + ")");
+          } else if (pId === "C") {
+            g.tasks.add("c_conscious");
+            recordOk("C 循環意識評估完成 (" + g.vitals.avpu + ")");
+          } else if (pId === "P" || pId === "A2") {
+            g.tasks.add("pa_conscious");
+            recordOk("PA 給藥前意識評估完成 (" + g.vitals.avpu + ")");
+          } else {
+            g.tasks.add("m_conscious");
+            g.tasks.add("c_conscious");
+            g.tasks.add("pa_conscious");
+            recordOk("已完成意識評估 (" + g.vitals.avpu + ")");
+          }
+          refreshPhaseIndex();
+          syncHUD();
+        });
+
+        $("actHelmet").addEventListener("click", () => {
+          if (!checkSafeZone("脫除鋼盔")) return;
+          if (!checkMCompleted()) return;
+          g.tasks.add("a_helmet");
+          recordOk("A 階段：已脫除鋼盔");
+          refreshPhaseIndex();
+          syncHUD();
+        });
+
+        $("actAirway").addEventListener("click", () => {
+          if (!checkSafeZone("暢通呼吸道")) return;
+          if (!checkMCompleted()) return;
+          if (!g.tasks.has("a_helmet")) {
+            recordError(15, "暢通呼吸道前必須先「脫除鋼盔」！");
+            return;
+          }
+          g.tasks.add("a_airway");
+          recordOk("A 階段：已暢通呼吸道");
+          refreshPhaseIndex();
+          syncHUD();
+        });
+
+        $("actContra").addEventListener("click", () => {
+          if (!checkSafeZone("查禁忌症")) return;
+          if (!checkMCompleted()) return;
+          if (!g.tasks.has("a_airway")) {
+            recordError(10, "請先「暢通呼吸道」再查鼻咽禁忌症");
+            return;
+          }
+          g.tasks.add("a_contra");
+          recordOk("已查鼻咽禁忌症：無顏面重創或顱底骨折");
+          refreshPhaseIndex();
+          syncHUD();
+        });
+
+        $("actFlip").addEventListener("click", () => {
+          if (!checkSafeZone("翻身看背")) return;
+          if (!g.gearRemoved || !g.topRemoved) {
+            return notify("請先「卸除裝備」並「脫上衣」後再翻身看背", true);
+          }
+          g.flipped = !g.flipped;
+          if (g.flipped) {
+            g.tasks.add("r_back");
+            recordOk("已翻身檢查背部，請接著按「評估呼吸起伏」");
+            refreshPhaseIndex();
+          }
+          syncHUD();
+        });
+
+        $("actChestRise").addEventListener("click", () => {
+          if (!checkSafeZone("評估呼吸起伏")) return;
+          if (!g.tasks.has("r_back")) {
+            recordError(15, "必須先「翻身看背」檢查後，再「評估呼吸起伏」！");
+            return;
+          }
+          g.riseAssessed = true;
+          g.riseNeedsNdc = g.tensionActive && !g.tasks.has("r_ndc");
+          if (g.riseNeedsNdc) {
+            recordOk("評估完成：雙側呼吸起伏不對稱！請於正面胸部使用「針刺NDC」");
+          } else {
+            g.tasks.add("r_ndc");
+            recordOk("評估完成：雙側呼吸起伏對稱，目前無需針刺減壓");
+          }
+          refreshPhaseIndex();
+          syncHUD();
+        });
+
+        $("actPulse").addEventListener("click", () => {
+          if (!checkSafeZone("循環脈搏")) return;
+          if (!checkMCompleted()) return;
+          if (!g.tasks.has("c_conscious")) {
+            recordError(15, "C 循環階段必須先「評估意識」！");
+            return;
+          }
+          g.tasks.add("c_pulse");
+          recordOk("循環與遠端脈搏評估完成");
+          refreshPhaseIndex();
+          syncHUD();
+        });
+
+        $("actBlanket").addEventListener("click", () => {
+          if (!checkSafeZone("覆蓋保溫")) return;
+          if (!checkMCompleted()) return;
+          g.tasks.add("h_blanket");
+          recordOk("已覆蓋保溫毯，失溫已控制");
+          refreshPhaseIndex();
+          syncHUD();
+        });
+
+        // Direct gear triggers for fluid, pain, abx
+        $("ifakRail").addEventListener("click", (ev) => {
+          const btn = ev.target.closest(".gear-btn");
+          if (!btn) return;
+          const gid = btn.dataset.gear;
+          if (gid === "fluid" || gid === "pain" || gid === "abx") {
+            handleFluidOrPulseGear(gid);
+          }
+        });
+
+        document.querySelectorAll(".hotspot").forEach((hs) => {
+          hs.addEventListener("click", () => handleZoneTap(hs.dataset.zone));
+        });
+
+        // AAR & Wave Buttons
+        $("btnAarNext").addEventListener("click", () => launchWave(session.wave + 1));
+        $("btnAarCopy").addEventListener("click", () => copyToClipboard(makeShareSummary(), "已複製戰績"));
+        $("btnRestartAll").addEventListener("click", () => {
+          session = { wave: 1, evacCount: 0, totalScore: 0, lastScenarioId: "" };
+          launchWave(1);
+        });
+
+        // Share Modal
+        $("btnShareInfo").addEventListener("click", () => {
+          if ($("shareTextInput")) $("shareTextInput").value = makeShareSummary();
+          if ($("shareModal")) $("shareModal").classList.add("open");
+        });
+        $("btnCloseShare").addEventListener("click", () => {
+          if ($("shareModal")) $("shareModal").classList.remove("open");
+        });
+        $("btnCopyInvite").addEventListener("click", () => copyToClipboard(makeShareSummary(), "已複製戰績邀請"));
+        $("btnCopyHref").addEventListener("click", () => {
+          const href = window.location && window.location.href ? window.location.href : "單檔離線版（直接分享此 HTML 檔即可遊玩）";
+          copyToClipboard(href, "已複製目前網址");
+        });
+
+        // D-Pad Controls
+        document.querySelectorAll(".dpad-key").forEach((btn) => {
+          const dir = btn.dataset.dir;
+          const press = (e) => {
+            e.preventDefault();
+            keys[dir] = true;
+            btn.classList.add("on");
+          };
+          const release = (e) => {
+            e.preventDefault();
+            keys[dir] = false;
+            btn.classList.remove("on");
+          };
+          btn.addEventListener("pointerdown", press);
+          btn.addEventListener("pointerup", release);
+          btn.addEventListener("pointercancel", release);
+          btn.addEventListener("pointerleave", release);
+          btn.addEventListener("touchstart", press, { passive: false });
+          btn.addEventListener("touchend", release, { passive: false });
+          btn.addEventListener("mousedown", press);
+          btn.addEventListener("mouseup", release);
+          btn.addEventListener("mouseleave", release);
+        });
+
+        window.addEventListener("keydown", (e) => {
+          const k = e.key.toLowerCase();
+          if (k === "w" || e.key === "ArrowUp") keys.up = true;
+          if (k === "s" || e.key === "ArrowDown") keys.down = true;
+          if (k === "a" || e.key === "ArrowLeft") keys.left = true;
+          if (k === "d" || e.key === "ArrowRight") keys.right = true;
+        });
+        window.addEventListener("keyup", (e) => {
+          const k = e.key.toLowerCase();
+          if (k === "w" || e.key === "ArrowUp") keys.up = false;
+          if (k === "s" || e.key === "ArrowDown") keys.down = false;
+          if (k === "a" || e.key === "ArrowLeft") keys.left = false;
+          if (k === "d" || e.key === "ArrowRight") keys.right = false;
+        });
+      }
+
+      window.addEventListener("load", () => {
+        wireEvents();
+        launchWave(1);
+        requestAnimationFrame(mainLoop);
+      });
+    })();
+  </script>
+</body>
+</html>

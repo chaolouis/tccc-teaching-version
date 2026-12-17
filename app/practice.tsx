@@ -106,6 +106,17 @@ export default function PracticeScreen() {
         {role === null && (
           <View>
             <Text style={styles.sub}>請先選擇練習身分。</Text>
+            <TouchableOpacity
+              style={styles.gameCard}
+              onPress={() => router.push("/cls-game" as never)}
+              accessibilityRole="button"
+            >
+              <Text style={styles.gameEyebrow}>NEW · CLS TEAM SIMULATION</Text>
+              <Text style={styles.gameTitle}>CLS 三人戰場情境演練　→</Text>
+              <Text style={styles.gameDescription}>
+                傷患、治療者、協助者三人協作；只有收到指令後，協助者才會行動。
+              </Text>
+            </TouchableOpacity>
             <View style={styles.roleChoices}>
               <TouchableOpacity
                 style={styles.roleCard}
@@ -349,6 +360,17 @@ const styles = StyleSheet.create({
   },
   title: { color: C.ink, fontSize: 28, fontWeight: "800", marginTop: 7 },
   sub: { color: C.muted, fontSize: 12, marginTop: 8 },
+  gameCard: {
+    backgroundColor: "#E4F4EA",
+    borderColor: C.green,
+    borderWidth: 1,
+    borderRadius: 8,
+    padding: 16,
+    marginTop: 16,
+  },
+  gameEyebrow: { color: C.green, fontSize: 9, fontWeight: "900", letterSpacing: 1 },
+  gameTitle: { color: C.ink, fontSize: 15, fontWeight: "900", marginTop: 8 },
+  gameDescription: { color: C.muted, fontSize: 10, lineHeight: 16, marginTop: 6 },
   roleChoices: { gap: 12, marginTop: 20 },
   roleCard: {
     backgroundColor: C.card,

@@ -172,6 +172,28 @@
     }
     .phase-strip::-webkit-scrollbar { display: none; }
 
+    .cls-flow-card {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 2px 7px;
+      padding: 4px 7px;
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      border-radius: 7px;
+      background: rgba(56, 189, 248, 0.08);
+      font-size: 9.5px;
+      line-height: 1.25;
+    }
+    .cls-flow-card .flow-label { color: #7dd3fc; font-weight: 900; white-space: nowrap; }
+    .cls-flow-card .flow-value { color: #e0f2fe; min-width: 0; }
+    .cls-flow-route {
+      grid-column: 1 / -1;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .cls-flow-route::-webkit-scrollbar { display: none; }
+
     .p-chip {
       flex: 1 0 auto;
       font-size: 9.5px;
@@ -216,6 +238,8 @@
       gap: 3px;
       transition: transform 0.08s ease, background 0.12s ease;
       white-space: nowrap;
+      min-height: 36px;
+      touch-action: manipulation;
     }
     .btn:active { transform: scale(0.96); }
     .btn:disabled { opacity: 0.42; cursor: not-allowed; }
@@ -333,6 +357,8 @@
       justify-content: center;
       cursor: pointer;
       touch-action: none;
+      min-width: 42px;
+      min-height: 42px;
     }
     .dpad-key:active, .dpad-key.on {
       background: #2b4836;
@@ -664,6 +690,13 @@
 
       <!-- MARCH + PAWS Phase Tracker -->
       <div id="phaseStrip" class="phase-strip"></div>
+      <div id="clsFlowCard" class="cls-flow-card" aria-live="polite">
+        <span class="flow-label">CLS流程</span>
+        <span id="clsFlowPhase" class="flow-value">安全接近傷患</span>
+        <span class="flow-label">下一步</span>
+        <span id="clsFlowNext" class="flow-value">確認威脅、接近傷患並控制致命大出血</span>
+        <div id="clsFlowRoute" class="cls-flow-route">安全接近 → M大出血 → A氣道 → R呼吸 → C循環 → H保溫 → PAWS → H撤離</div>
+      </div>
 
       <!-- Primary Mode & Utility Actions -->
       <div class="hud-actions">
@@ -1001,6 +1034,18 @@
         { id: "S", label: "S夾板", tasks: ["s_splint"] }
       ];
 
+      const CLS_FLOW_HINTS = {
+        M: "安全接近後優先處理致命大出血，再評估意識並卸除武器",
+        A: "依序處理鋼盔、呼吸道、禁忌症，再評估是否使用NPA",
+        R: "翻身檢查背部、評估雙側呼吸起伏，再依傷情處理胸部",
+        C: "完成意識與脈搏評估，再依正式訓練處理循環與休克",
+        H: "控制暴露與失溫，覆蓋保溫毯並持續觀察生命徵象",
+        P: "完成PA意識評估後，依正式課程與授權處理止痛",
+        A2: "完成抗生素評估與紀錄，依正式課程及單位規範執行",
+        W: "處理可見次要傷口並完成敷料包紮",
+        S: "完成夾板固定，重新評估後準備搬運與交接"
+      };
+
       const canvas = document.getElementById("mapCanvas");
       const ctx = canvas ? canvas.getContext("2d") : null;
 
@@ -1200,6 +1245,40 @@
         });
       }
 
+      function syncClsFlowCard() {
+        const phase = PHASES[Math.min(g.phaseIdx, PHASES.length - 1)];
+        if (!phase) return;
+        const taskLabels = {
+          m_bleed: "控制大出血",
+          m_conscious: "評估意識",
+          m_disarm: "卸除武器",
+          a_helmet: "脫除鋼盔",
+          a_airway: "暢通呼吸道",
+          a_contra: "查禁忌症",
+          a_npa: "評估／置入NPA",
+          r_back: "翻身看背",
+          r_rise: "評估呼吸起伏",
+          r_seal: "處理胸部傷",
+          r_ndc: "必要時執行NDC",
+          c_conscious: "C評估意識",
+          c_pulse: "評估循環脈搏",
+          c_fluid: "循環處置",
+          h_blanket: "覆蓋保溫毯",
+          pa_conscious: "PA評估意識",
+          p_pain: "依訓練處理止痛",
+          a_abx: "依訓練處理抗生素",
+          w_wound: "傷口敷料包紮",
+          s_splint: "夾板固定"
+        };
+        const nextTask = phase.tasks.find((task) => !g.tasks.has(task));
+        if ($("clsFlowPhase")) $("clsFlowPhase").textContent = phase.label;
+        if ($("clsFlowNext")) {
+          $("clsFlowNext").textContent = nextTask
+            ? (taskLabels[nextTask] || nextTask) + "｜" + (CLS_FLOW_HINTS[phase.id] || "依CLS流程完成評估與處置")
+            : "本階段已完成，依序重新評估並進入下一階段";
+        }
+      }
+
       function setBoxAlert(id, cls) {
         const el = $(id);
         if (!el) return;
@@ -1239,6 +1318,7 @@
         setBoxAlert("vBoxAVPU", v.avpu === "U" ? "crit" : v.avpu === "P" ? "warn" : "");
 
         buildPhaseStrip();
+        syncClsFlowCard();
 
         // Map view badges & buttons
         const zb = $("mapZoneBadge");

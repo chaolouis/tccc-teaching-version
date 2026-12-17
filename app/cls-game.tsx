@@ -13,7 +13,15 @@ export default function ClsGameScreen() {
     return createElement("iframe", {
       title: "TCCC CLS 戰術救護模擬器",
       src: SIMULATOR_PATH,
-      style: { width: "100%", height: "100vh", border: "0", display: "block", backgroundColor: "#030604" },
+      style: {
+        width: "100%",
+        height: "100dvh",
+        minHeight: 0,
+        border: "0",
+        display: "block",
+        backgroundColor: "#030604",
+        touchAction: "manipulation",
+      },
       allow: "fullscreen",
     });
   }
